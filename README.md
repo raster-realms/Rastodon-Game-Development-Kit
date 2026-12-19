@@ -1,2 +1,79 @@
-# rastodon
-A feature rich simple and robust game engine, for desktop, web  and mobile games 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="art/rastodon_gdk_dark.svg">
+    <img src="art/rastodon_gdk.svg" alt="Rastodon GDK" width="560">
+  </picture>
+</p>
+
+# Rastodon GDK
+
+The **Rastodon GDK** (Game Development Kit) is the open source kit for making games, small game prototypes, or other rasterized graphical applications. It runs on Rastodon, a feature rich, simple and robust game engine for desktop, web and mobile, by Raster Realms.
+
+The GDK is inspired by projects like [Dark GDK](https://en.wikipedia.org/wiki/The_Game_Creators): a game is plain function calls on objects you refer to by integer handles, with no framework to learn first.
+
+The GDK is what a game is written against. The Rastodon engine under it is closed source for now and comes as a built library; it may become open source too at some point.
+
+Feedback and support are appreciated. Tell us what you make with it, what is missing and what gets in your way, in the [issues](https://github.com/raster-realms/Rastodon-Game-Development-Kit/issues). And if you like the work, you can support it on Ko-fi.
+
+> Work in progress: the GDK's headers and their manual pages are arriving here a piece at a time. The engine's libraries, the GDK's sources and a build file follow, and until then a game cannot be built from this repository alone.
+
+## How it fits together
+
+- **The engine** (`rastodon.dll`, closed): rendering, physics, animation, sound, assets. Everything it offers is a plain C interface, so it does not care how a game is built, and other languages can use it too.
+- **The GDK** (open, `gdk/`): the friendly layer over the engine, in namespaces such as `gdk::object`, `gdk::mesh`, `gdk::physics`. There is no GDK library: a game builds its sources however it likes, into the game itself or a library of its own.
+- **Its types** (`gdk/gdk_types.h`): `gdk::Vec2`, `Vec3`, `Vec4`, `Quat` and `Basis`, plain floats with nothing included, so a game can keep the math it likes beside them.
+- **The manual** (`gdk/site/pages/`): a page per part of the GDK, in markdown.
+
+## Your own math
+
+Conversions to your math can be added inside the GDK's types, with no cost at run time. Put them in a header of your own and name it with the compile definition `GDK_USER_CONFIG`, so that a newer GDK does not overwrite them. For glm:
+
+```cpp
+// my_gdk_config.h
+#include <glm/glm.hpp>
+#define GDK_VEC3_EXTRA                                     \
+  Vec3(const glm::vec3& v) : x(v.x), y(v.y), z(v.z) {}      \
+  operator glm::vec3() const { return glm::vec3(x, y, z); }
+```
+
+```cmake
+target_compile_definitions(my_game PRIVATE GDK_USER_CONFIG="my_gdk_config.h")
+```
+
+Then `gdk::object::positionObject(ship, glm::vec3(1, 2, 3))` works, and `glm::vec3 p = gdk::object::objectPosition(ship);` too. `GDK_VEC2_EXTRA`, `GDK_VEC4_EXTRA`, `GDK_QUAT_EXTRA` and `GDK_BASIS_EXTRA` do the same for the other types.
+
+## Style
+
+Types are `ClassName`, functions and fields `methodName`, namespaces lowercase, constants `UPPER_CASE`.
+
+## Good for AI agents
+
+The GDK works well with AI coding agents, for a few plain reasons:
+
+- **It is small and all in one place.** The whole GDK is one header and one manual. An agent can read all of it before it writes a line, instead of guessing.
+- **Objects are integer handles.** A model, a light, a texture is an `int` you get back and pass on. There are no classes to build up, no ownership and no lifetimes to get wrong.
+- **The names say what they do.** `positionObject`, `setLightColor`, `loadMesh`: an agent can find the function it needs by its name, and a person can read what the agent wrote.
+- **The data is text.** Asset lists, materials, render pipelines and scenes are JSON, and shaders are text files. An agent can read and change them like code.
+- **It runs from the command line, and says what went wrong.** A game is built and started with ordinary commands, and a mistake ends up in the log in words. An agent can try its own work and fix it.
+
+## Features
+
+- **Scenes and objects**: make, find, move, turn and scale objects; group them into scenes saved as files, and link them to each other.
+- **Models**: load `.m3d` models, or make your own from triangles; change their vertices while the game runs.
+- **Animation**: skeletal animation of models, with clips to play, loop and blend.
+- **Materials, textures and shaders**: materials from JSON, your own shaders in GLSL or Slang.
+- **Lighting**: point, spot and sun lights with shadows; global illumination volumes.
+- **Sky and water**: a sky picture or a procedural sky with a sun and clouds that drift; a water plane that reflects it.
+- **The picture**: render pipelines in JSON (a full one, a cheaper one, or your own passes); colour tone; an old-console look with big pixels.
+- **Effects**: particles, trails, billboards and decals.
+- **Physics**: rigid bodies, forces and joints.
+- **Collision**: colliders, collision events, ray casts and queries for what is inside a sphere or a box.
+- **Movement**: splines, objects that follow paths, and navigation meshes to find a way across a level.
+- **Visibility**: rooms and portals, so only what can be seen is drawn.
+- **Input**: keyboard, mouse and game pads.
+- **Tools for making it**: debug lines and shapes, and picking objects with the mouse.
+- **Your own user interface**: draw it in a function of yours each frame.
+
+## Licence
+
+The GDK is under the [MIT licence](LICENSE): use it, change it and sell games made with it, open or closed, as long as the licence text stays with the GDK's source. The Rastodon engine itself is not covered by it; it comes with a licence of its own.

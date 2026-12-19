@@ -1,0 +1,51 @@
+{
+  "textures": [
+    { "name": "render_albedo", "format": "rgba8" },
+    { "name": "render_position", "format": "rgba32f" },
+    { "name": "render_normal", "format": "rgba16f" },
+    { "name": "render_emission", "format": "rgba16f" },
+    { "name": "render_debug", "format": "rgba8", "debug": true },
+    { "name": "render_depthmap", "format": "depth" },
+    { "name": "default_shadow_depthmap", "format": "depth", "size": "shadow_map" },
+    { "name": "shadow_mask", "format": "rgba8", "filter": "linear" },
+    { "name": "shadow_mask_blur", "format": "rgba8", "filter": "linear" },
+    { "name": "screen_albedo", "format": "rgba8", "filter": "linear" },
+    { "name": "screen_albedo2", "format": "rgba8", "filter": "linear" },
+    { "name": "screen_bloom", "format": "rgba8", "filter": "linear" }
+  ],
+  "passes": [
+    "shadows",
+    "gbuffer",
+    "gi_bake",
+    {
+      "name": "lights",
+      "shaders": {
+        "lights": "./shaders/pipelines/deferred/lights/light.frag",
+        "shadow_mask": "./shaders/pipelines/deferred/shadow/shadow_mask.frag",
+        "shadow_blur": "./shaders/pipelines/deferred/shadow/shadow_blur.frag"
+      },
+      "settings": { "lambert_scale": 1.0, "ambient_light": 0.0 }
+    },
+    {
+      "name": "ssao_gi",
+      "shader": "./shaders/pipelines/deferred/screenspace/ssao.frag",
+      "settings": { "hbao_bias": 0.05, "hbao_intensity": 2.0, "hbao_contrast": 1.12 }
+    },
+    { "name": "bloom", "shader": "./shaders/common/screen/blur.frag" },
+    {
+      "name": "sky",
+      "shaders": {
+        "noise": "./shaders/common/sky/cloud_noise.frag",
+        "clouds": "./shaders/common/sky/clouds.frag",
+        "blend": "./shaders/common/sky/cloud_blend.frag"
+      }
+    },
+    {
+      "name": "compose",
+      "shader": "./shaders/pipelines/deferred/screenspace/compose.frag",
+      "settings": { "bloom_intensity": 0.38, "exposure": 1.0, "gamma": 1.05 }
+    },
+    { "name": "antialias", "shader": "./shaders/common/screen/fxaa.frag" },
+    { "name": "display", "shader": "./shaders/common/screen/screen.frag" }
+  ]
+}
