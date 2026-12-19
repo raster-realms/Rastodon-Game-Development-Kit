@@ -18,7 +18,7 @@ Scene lights use their own handle table (separate from object IDs). The **sun** 
 | `void gdk::light::setLightIntensity(int light, float intensity)` | Light intensity. |
 | `void gdk::light::setLightRange(int light, float range)` | Attenuation range (omni/spot). |
 | `void gdk::light::setLightSpotAngle(int light, float angle)` | Spot cone angle (degrees). |
-| `void gdk::light::setLightArea(int light, int areaId)` | Restrict light to visibility room ID (`0` = everywhere). |
+| `void gdk::light::setLightArea(int light, int areaId)` | Restrict light to visibility room ID (`0` = everywhere): it shines only while the camera can see into that room. See [Visibility rooms and portals](visibility-rooms-and-portals.md), and [Rooms](og-file-format.md#rooms) for lights and rooms in an object graph file. |
 | `void gdk::light::setLightColor(int light, const gdk::Vec3& color)` | RGB color. |
 | `void gdk::light::positionLight(int light, const gdk::Vec3& pos)` | Set light world position. |
 | `gdk::Vec3 gdk::light::lightPosition(int light)` | Get light world position. |

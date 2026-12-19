@@ -335,14 +335,6 @@ void clearDecals(void);
 } // namespace gdk
 
 namespace gdk {
-/// Layers of the scene.
-namespace layer {
-int appendScene(void);
-void clearScene(int handle);
-} // namespace layer
-} // namespace gdk
-
-namespace gdk {
 /// Lights, the sun, the sky and fog.
 namespace light {
 /// equirectangular sky panorama shown wherever nothing is drawn (u = azimuth
@@ -456,6 +448,365 @@ Vec3 sunAngles(void);
 /// the way the sun's light travels (unit; zero when there is no sun)
 Vec3 sunDirection(void);
 } // namespace light
+} // namespace gdk
+
+namespace gdk {
+/// Links between objects.
+namespace link {
+/// A tag says what the link means ("opens", "patrol"). dir 0: both ways, else
+/// from A to B.
+int createLink(int objectA, int objectB, const char* tag = "", int dir = 0);
+void setLinkTag(int linkHandle, const char* tag);
+const char* linkTag(int linkHandle);
+void setLinkDir(int linkHandle, int dir);
+int linkDir(int linkHandle);
+void deleteLink(int linkHandle);
+int linkObjectA(int linkHandle);
+int linkObjectB(int linkHandle);
+int objectLinks(int object, const char* tag, int* outHandles, int maxHandles);
+int objectLinked(int object, const char* tag, int* outIds, int maxIds);
+int objectLinkedOut(int object, const char* tag, int* outIds, int maxIds);
+int objectLinkedIn(int object, const char* tag, int* outIds, int maxIds);
+int objectLinkedFirst(int object, const char* tag);
+int objectLinkedOutFirst(int object, const char* tag);
+int objectLinkedInFirst(int object, const char* tag);
+int findLinksByTag(const char* tag, int* linkHandles, int maxLinks);
+} // namespace link
+} // namespace gdk
+
+namespace gdk {
+namespace m3d {
+/// What the .m3d file of a mesh has beside the shape. The counts are 0 for any
+/// other mesh. The get functions return 0 where there is no such index, and the
+/// names and pixels they give are there until the mesh is deleted or read again.
+struct Texture
+{
+  const char* name;
+  int width;
+  int height;
+  int channels;
+  /// NULL if it could not be read
+  const unsigned char* pixels;
+};
+struct Material
+{
+  const char* name;
+  int propertyCount;
+};
+constexpr int PROPERTY_COLOR = 0;
+constexpr int PROPERTY_FLOAT = 1;
+constexpr int PROPERTY_INT = 2;
+constexpr int PROPERTY_TEXTURE = 3;
+struct Property
+{
+  /// as the file has it: Kd, Pr, map_Kd, ...
+  const char* key;
+  int kind;
+  /// (PROPERTY_COLOR)
+  Vec4 color;
+  /// (PROPERTY_FLOAT, PROPERTY_INT)
+  float number;
+  /// (PROPERTY_TEXTURE) for getTexture; -1: not in the file
+  int texture;
+};
+
+int textureCount(int mesh);
+int getTexture(int mesh, int index, Texture& texture);
+int materialCount(int mesh);
+int getMaterial(int mesh, int index, Material& material);
+int getMaterialProperty(int mesh, int material, int index, Property& property);
+} // namespace m3d
+} // namespace gdk
+
+namespace gdk {
+/// Materials: how a surface looks.
+namespace material {
+int loadMaterial(const char* name);
+int createMaterial(const char* name);
+void deleteMaterial(int material);
+int materialExist(int material);
+/// for the whole mesh
+void setMeshMaterial(int mesh, int material);
+/// a mesh can have several materials, each for a part of it (an m3d model: in
+/// the order of m3d::getMaterial, and a last one if it has faces without any)
+int meshMaterialCount(int mesh);
+void setMeshMaterialAt(int mesh, int index, int material);
+void setMaterialShader(int material, int shader);
+void setMaterialFloat(int material, const char* uniform, float value);
+void setMaterialTranslucent(int material, int translucent);
+/// its shadow program needs its values and pictures too (leaves cut out of a
+/// card by their alpha cast leaves' shadows, not the card's); off by default
+void setMaterialShadowCutout(int material, int cutout);
+void setMaterialPriority(int material, float priority);
+int materialCount(void);
+int materialAt(int index);
+const char* materialName(int material);
+void setMaterialVec3(int material, const char* uniform, const Vec3& vec);
+void setMaterialVec4(int material, const char* uniform, const Vec4& vec);
+void setMaterialColor(int material, const Vec4& color);
+} // namespace material
+} // namespace gdk
+
+namespace gdk {
+/// Small math helpers on plain floats.
+namespace math {
+float sin(float angle);
+float cos(float angle);
+float tan(float angle);
+float aSin(float value);
+float aCos(float value);
+float aTan(float value);
+float aTanFull(float x, float y);
+float sqrt(float value);
+float abs(float value);
+int rnd(int lo, int hi);
+float wrapValue(float angle);
+float newXValue(float angle, float radius, float center);
+float newYValue(float angle, float radius, float center);
+float newZValue(float angle, float radius, float center);
+} // namespace math
+} // namespace gdk
+
+namespace gdk {
+/// Meshes: making, loading and changing them.
+namespace mesh {
+int createMeshCube(float size);
+int createMeshSphere(float size);
+int createMeshBox(float width, float height, float depth);
+/// Indexed triangle mesh from raw arrays (counter-clockwise front faces seen
+/// from the normal side). normals and uvs may be NULL (flat up / zero).
+/// Uses the default material until setMeshMaterial is called.
+int createMeshTriangles(const Vec3* positions,
+                        const Vec3* normals,
+                        const Vec2* uvs,
+                        int vertexCount,
+                        const unsigned int* indices,
+                        int indexCount);
+/// Same, drawn only: it cannot be picked or given a mesh collider.
+int createMeshTrianglesRenderOnly(const Vec3* positions,
+                                  const Vec3* normals,
+                                  const Vec2* uvs,
+                                  int vertexCount,
+                                  const unsigned int* indices,
+                                  int indexCount);
+/// New places and normals for a mesh made from arrays, as many as it has (its
+/// triangles stay): for shapes that bend. 0 if the count differs. A mesh
+/// collider does not follow.
+int updateMeshVertices(int mesh, const Vec3* positions, const Vec3* normals, int vertexCount);
+/// For a render only mesh that will not change: once it is on the graphics card
+/// its arrays are let go (the box around it stays known). meshTriangles and
+/// updateMeshVertices do not work on it any more, and when the last object with
+/// it is destroyed it cannot be given to another.
+void forgetMeshArrays(int mesh);
+int loadMesh(const char* filename);
+/// How the next models are read; NULL: back to the defaults.
+void setM3dImportOptions(const m3d::ImportOptions* options);
+void getM3dImportOptions(m3d::ImportOptions* out);
+int loadMeshM3d(const char* filename);
+void deleteMesh(int mesh);
+int meshExist(int mesh);
+int meshCount(void);
+int meshAt(int index);
+const char* meshName(int mesh);
+/// the mesh's own (unscaled) bounding box; 0 if it has no vertices
+int meshBounds(int mesh, Vec3& boundsMin, Vec3& boundsMax);
+/// how many vertices and triangle corners (indices) the mesh has; 0 if it has
+/// no vertices
+int meshTriangleCounts(int mesh, int* vertexCount, int* indexCount);
+/// the mesh's own (unscaled) vertices (normals and first UV set alongside, made
+/// up where it has none) and its triangles, every material's in turn, copied
+/// into the arrays given: each as long as meshTriangleCounts says, or NULL if
+/// not wanted; 0 if it has no vertices
+int meshTriangles(int mesh, Vec3* positions, Vec3* normals, Vec2* uvs, unsigned int* indices);
+} // namespace mesh
+} // namespace gdk
+
+namespace gdk {
+/// Scene objects: making, finding, placing and changing them.
+namespace object {
+constexpr int MAX_OBJECT_ID = 20479;
+constexpr int HIGHLIGHT_IDLE = 0;
+constexpr int HIGHLIGHT_SELECTED = 1;
+constexpr int HIGHLIGHT_FOCUSED = 2;
+constexpr int HIGHLIGHT_HOVER = 3;
+
+void makeObjectCube(int object, float size);
+void makeObjectSphere(int object, float size);
+void makeObjectBox(int object, float width, float height, float depth);
+void loadObject(const char* filename, int object);
+void deleteObject(int object);
+int objectExist(int object);
+void hideObject(int object);
+void showObject(int object);
+/// out of the view (culled, 1) or back in it (0), still casting its shadow:
+/// unlike hideObject, which takes it out of the shadows too
+void cullObject(int object, int culled);
+/// whether it casts a shadow at all (on by default)
+void setObjectCastShadows(int object, int castShadows);
+void forceObjectDraw(int object);
+void syncObjectDrawable(int object);
+void createObject(int object, int mesh);
+int objectIdValid(int object);
+int allocObjectId(void);
+int objectIsDynamic(int object);
+void setObjectDynamic(int object);
+void setObjectStatic(int object);
+void moveObject(int object, float dist);
+/// angles are in degrees
+void xRotateObject(int object, float angle);
+void yRotateObject(int object, float angle);
+void zRotateObject(int object, float angle);
+int sceneRoot(void);
+int objectChildCount(int object);
+int objectChild(int object, int index);
+int objectParent(int object);
+int findObjectByPath(const char* path);
+int findObjectByPathFrom(int object, const char* path);
+int queryObjectsByName(const char* name, int* objectIds, int maxObjects);
+/// Properties: values of your own on an object, saved in its object graph file or set here.
+/// The read functions return def where the object has no such property (or one
+/// of another type); a yes or no is the number 1 or 0.
+int objectHasProp(int object, const char* key);
+float objectProp(int object, const char* key, float def);
+const char* objectPropText(int object, const char* key, const char* def);
+Vec3 objectPropVec(int object, const char* key, const Vec3& def);
+void setObjectProp(int object, const char* key, float value);
+void setObjectPropText(int object, const char* key, const char* value);
+void setObjectPropVec(int object, const char* key, const Vec3& value);
+void deleteObjectProp(int object, const char* key);
+/// All objects that have the property, or only those where it is this text
+/// (value may be NULL).
+int queryObjectsByProp(const char* key, const char* value, int* objectIds, int maxObjects);
+int getObjectPath(int object, char* buffer, int bufferSize);
+/// the position, turn and scale of the child count from its new parent
+void setObjectParent(int child, int parent);
+void setObjectHighlight(int object, int style);
+/// The position is set from the parent and read in the world; the angles
+/// (degrees) and the scale are from the parent both ways.
+void positionObject(int object, const Vec3& pos);
+Vec3 objectPosition(int object);
+void rotateObject(int object, const Vec3& euler);
+Vec3 objectAngles(int object);
+void scaleObject(int object, const Vec3& scale);
+Vec3 objectScale(int object);
+void setObjectQuaternion(int object, const Quat& q);
+Quat objectQuaternion(int object);
+} // namespace object
+} // namespace gdk
+
+namespace gdk {
+/// Object graphs: groups of objects saved and loaded together.
+namespace og {
+int appendOg(const char* path);
+void clearOg(int handle);
+
+/// To load an og over several frames.
+int openOg(const char* path);
+int readOg(int reader, int count);
+int spawnOg(int reader);
+void closeOg(int reader);
+} // namespace og
+} // namespace gdk
+
+namespace gdk {
+/// Objects that follow paths.
+namespace path {
+constexpr int PATH_FOLLOW_ONCE = 0;
+constexpr int PATH_FOLLOW_LOOP = 1;
+constexpr int PATH_FOLLOW_PINGPONG = 2;
+
+/// moves the object along the spline of splineObject
+void createPathFollower(int object, int splineObject);
+void deletePathFollower(int object);
+int pathFollowerExist(int object);
+void setPathFollowerPath(int object, int splineObject);
+int pathFollowerPath(int object);
+void setPathFollowerActive(int object, int active);
+int pathFollowerActive(int object);
+void setPathFollowerSpeed(int object, float speed);
+float pathFollowerSpeed(int object);
+void setPathFollowerAccel(int object, float accel);
+float pathFollowerAccel(int object);
+void setPathFollowerDecel(int object, float decel);
+float pathFollowerDecel(int object);
+void setPathFollowerMode(int object, int mode);
+int pathFollowerMode(int object);
+void setPathFollowerDirection(int object, float direction);
+float pathFollowerDirection(int object);
+void setPathFollowerDistance(int object, float distance);
+float pathFollowerDistance(int object);
+} // namespace path
+} // namespace gdk
+
+namespace gdk {
+/// Navigation meshes and finding paths on them.
+namespace nav {
+/// Where one can walk on the mesh of the object. "distance" below: how far away
+/// from it a point may be.
+void createNavMesh(int object);
+void deleteNavMesh(int object);
+int navMeshExist(int object);
+/// 30 at first
+void setNavMeshMaxSlope(int object, float degrees);
+float navMeshMaxSlope(int object);
+/// of who walks on it, 0 at first
+void setNavMeshRadius(int object, float radius);
+float navMeshRadius(int object);
+/// after the mesh was changed
+void rebuildNavMesh(int object);
+int closestNavPoint(int object, const Vec3& point, float distance, Vec3& found);
+
+/// The number of points of the way, 0 when there is none. They are there until
+/// the next call.
+int findPath(int object, const Vec3& from, const Vec3& to, float distance);
+Vec3 pathPoint(int index);
+
+void drawNavMesh(int object);
+} // namespace nav
+} // namespace gdk
+
+namespace gdk {
+namespace physics {
+constexpr int PHYS_BODY_GHOST = 0;
+constexpr int PHYS_BODY_DYNAMIC = 1;
+constexpr int PHYS_BODY_STATIC = 2;
+constexpr int PHYS_BODY_KINEMATIC = 4;
+
+void deletePhysicsBody(int object);
+int objectHasPhysicsBody(int object);
+void setPhysicsFilter(int object, int group, int mask);
+void createPhysicsBody(int object, int bodyType, float mass);
+void applyForce(int object, const Vec3& force);
+void applyForceAtPoint(int object, const Vec3& force, const Vec3& worldPoint);
+void setObjectShapeOffset(int object, const Vec3& localOffset);
+void setGravity(const Vec3& gravity);
+Vec3 gravity(void);
+void syncObjectToPhysics(int object);
+void syncPhysicsToObject(int object);
+void setObjectVelocity(int object, const Vec3& velocity);
+Vec3 objectVelocity(int object);
+void setObjectAngularVelocity(int object, const Vec3& velocity);
+Vec3 objectAngularVelocity(int object);
+void setObjectDamping(int object, float linear, float angular);
+void setObjectFixedRotation(int object, int on);
+void setObjectAngularFactor(int object, const Vec3& factor);
+void setObjectAllowSleep(int object, int allow);
+void setObjectCollisionResponse(int object, int on);
+void setObjectMass(int object, float mass);
+float objectMass(int object);
+void wakeObject(int object);
+void sleepObject(int object);
+int physicsStats(Stats* out);
+float jointRestLength(int objectA, int objectB, const Vec3& pivotA, const Vec3& pivotB);
+int createDistanceJoint(int objectA, int objectB, const Vec3& pivotA, const Vec3& pivotB, float distance, float stiffness);
+int createSpringJoint(int objectA, int objectB, const Vec3& pivotA, const Vec3& pivotB, float restLength, float stiffness, float damping);
+int createPointToPointJoint(int objectA, int objectB, const Vec3& pivotA, const Vec3& pivotB, float stiffness);
+void deleteJoint(int joint);
+int createPhysicsMaterial(const char* name);
+void deletePhysicsMaterial(int material);
+void setObjectPhysicsMaterial(int object, int material);
+void addContactMaterial(int materialA, int materialB, float friction, float restitution);
+} // namespace physics
 } // namespace gdk
 #endif
 

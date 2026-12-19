@@ -17,7 +17,7 @@ source for now and comes as built libraries; it may become open source later.
 
 ## What is in it
 
-- **[Start](scene-modes-and-updates.md)** The window, the frame loop, input and the camera.
+- **[Start](scene-updates.md)** The window, the frame loop, input and the camera.
 - **[Scene](objects.md)** Objects, meshes, materials, textures, M3D models and animation.
 - **[Rendering](render-passes.md)** Render passes, shaders, lights, rooms and portals, particles and decals.
 - **[Motion](collision.md)** Collision, rigid bodies and joints, splines, path followers and nav meshes.
