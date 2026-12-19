@@ -93,18 +93,27 @@ int clipCount(int mesh);
 int findClip(int mesh, const char* name);
 /// Fills clip with what the clip is. 0 if the mesh has no such clip.
 int getClip(int mesh, int clip, Clip& info);
-/// Plays the clip on the object, from fromFrame, at the clip's own speed; with
+/// A moment of a clip: the clip, and the frame in it; 2.5 is halfway between
+/// frames 2 and 3.
+struct ClipFrame
+{
+  int clip;
+  float frame;
+};
+/// Plays a clip on the object, from that moment, at the clip's own speed; with
 /// loop 1, over and over. 0 if the object's mesh has no such clip.
-int playClip(int object, int clip, int loop, float fromFrame = 0.0f);
+int playClip(int object, ClipFrame from, int loop);
 /// Stops the object where it is.
 void stopClip(int object);
-/// Shows the object still, in that frame of the clip: 2.5 is halfway between
-/// frames 2 and 3. 0 if the object's mesh has no such clip.
-int setClipFrame(int object, int clip, float frame);
-/// The object's clip; -1 if its mesh has none.
-int objectClip(int object);
-/// Where in its clip the object is.
-float objectClipFrame(int object);
+/// Shows the object still, at that moment of a clip. 0 if the object's mesh
+/// has no such clip.
+int setClipFrame(int object, ClipFrame at);
+/// Shows the object still, in a pose between two moments, of one clip or of
+/// two: t 0 is a, t 1 is b. 0 if the object's mesh has no such clip.
+int blendClipFrames(int object, ClipFrame a, ClipFrame b, float t);
+/// The object's clip and where in it the object is; clip -1 if its mesh has
+/// none. While blended, the moment it is blended from.
+ClipFrame objectClipFrame(int object);
 /// 1 if the object's clip is playing.
 int objectClipPlaying(int object);
 /// 1 if it is playing over and over.

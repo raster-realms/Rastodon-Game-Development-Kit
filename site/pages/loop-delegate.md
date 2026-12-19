@@ -42,7 +42,7 @@ public:
   void update(float dt) override { readKeys(); }
   void beforeSceneUpdate(float dt) override { movePlayer(dt); }
   void afterSceneUpdate(float dt) override { moveCamera(dt); }
-  void drawUI() override { drawScore(); }
+  void drawUI(gdk::ui::Painter& ui) override { drawScore(ui); }
 };
 
 int main()
@@ -76,7 +76,7 @@ In the order they come:
 | `afterSceneUpdate` | After each physics step. | The step's time | Reading where the physics put the objects, reacting to it. |
 | `beforeRender` | All the physics is done; the picture is about to be drawn. | The frame's time | Placing the camera, drawing debug lines. |
 | `afterRender` | The scene is drawn; the user interface is not yet. | The frame's time | Work on the drawn scene, under the user interface. |
-| `drawUI` | The user interface is drawn, over the scene. | (none) | Drawing your HUD and menus with the `gdk::ui` functions. |
+| `drawUI(ui)` | The user interface is drawn, over the scene. | (none) | Drawing your HUD and menus with the painter `ui`, the only moment it can be. |
 | `afterFrame` | The end: everything is drawn, and is about to be shown. | The frame's time | Tool windows on top of the game, work that needs the finished picture. |
 
 `dt` is always in seconds.
@@ -85,7 +85,7 @@ What you change in `update`, an object's position, the camera, a debug line, is 
 
 **Physics steps.** The physics moves in steps of a fixed length, 1/60 of a second, not once a frame. A fast frame may have no step, a slow one several. `beforeSceneUpdate` and `afterSceneUpdate` are called around each step. In a frame with no step, both are still called once, one after the other, with the frame's time.
 
-**The user interface.** Draw it in `drawUI`, with the `gdk::ui` functions. A game with several screens, a menu and a race for example, decides in `drawUI` which one to draw.
+**The user interface.** Draw it in `drawUI`, with the painter it is given; see [User interface](user-interface.md). A game with several screens, a menu and a race for example, decides in `drawUI` which one to draw.
 
 ## Collisions during the loop
 

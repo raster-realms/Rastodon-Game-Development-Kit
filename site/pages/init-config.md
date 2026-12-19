@@ -28,7 +28,7 @@ gdk::initGDKConfig(&cfg);
 In this order:
 
 1. **The window opens**, with the size and title from the config.
-2. **The engine loads its own files**: its shaders and its font. They are built into `rastodon.dll`, so your game doesn't ship them.
+2. **The engine loads its own files**: its shaders and its font. They are built into the engine's library, so your game doesn't ship them.
 3. **Your asset list is loaded**: `assetsFile`, from the data folder, if you gave one. If the file isn't there, or it has a mistake, the start fails and [the log](log.md) says why.
 4. **The render pipeline is loaded**: `pipeline`, or the built-in simple one if you gave none. A mistake in it is named in [the log](log.md), and the start fails.
 

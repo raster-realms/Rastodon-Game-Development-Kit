@@ -74,7 +74,7 @@ LEFT_OUT = ["Contents", "Samples program"]
 
 MENU = [
     ("Start", ["Scene modes and updates", "Application lifecycle", "Loop delegate", "Init config", "Game flow",
-               "Input", "Camera"]),
+               "Input", "Camera", "User interface"]),
     ("Scene", ["Objects", "Scene object search", "Meshes", "Materials", "Textures", "M3D loading notes",
                "Animation", "Asset resources"]),
     ("Rendering", ["Render passes", "Shaders", "Lights", "GI volumes", "Visibility rooms and portals",
@@ -275,6 +275,7 @@ def frame(title, side, markdown, extra="", toc="", anchors=None):
 <body>
 <header><a class="brand" href="index.html"><img src="logo.svg" alt="Rastodon GDK"></a>
 <span class="tag">The GDK: the Game Development Kit of the Rastodon engine</span>
+<a class="gh" href="https://github.com/raster-realms/Rastodon-Game-Development-Kit" title="The GDK on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
 <button class="menu" aria-label="Contents" onclick="document.body.classList.toggle('open')">&#9776;</button></header>
 <div class="wrap">
 %(side)s
@@ -487,7 +488,8 @@ SITE_JS = r"""// the page's markdown shown (marked), its headings and functions 
   }
 
   // the Theme box at the bottom of the page (the choice kept in this browser's local
-  // storage, for the next pages and visits), and the notice that says so the first time
+  // storage, for the next pages and visits), and the notice that says so, on every page
+  // until it is ticked away
   var root = document.documentElement, theme = document.getElementById('theme');
   function store(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
   function stored(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -500,9 +502,14 @@ SITE_JS = r"""// the page's markdown shown (marked), its headings and functions 
       note.setAttribute('role', 'dialog');
       note.innerHTML = '<p>The site comes in the editors&#39; four themes: pick one with <b>Theme</b> at the bottom of ' +
         'the page. Your choice is kept in this browser&#39;s local storage; nothing is sent anywhere and there are no ' +
-        'cookies.</p><button>Got it</button>';
+        'cookies.</p><label><input type="checkbox"> Don&#39;t show this again</label><button>Got it</button>';
       document.body.appendChild(note);
-      note.querySelector('button').onclick = function () { store('gdk-hello', '1'); note.remove(); };
+      note.querySelector('button').onclick = function () {
+        if (note.querySelector('input').checked) {
+          store('gdk-hello', '1');
+        }
+        note.remove();
+      };
     }
   }
 
@@ -553,7 +560,9 @@ body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;height:60px;padding:0 22px;background:var(--night);border-bottom:1px solid var(--edge);color:var(--dim)}
 header .brand img{height:30px;display:block;image-rendering:pixelated}
 header .tag{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header .menu{display:none;margin-left:auto;background:none;border:0;color:var(--text);font-size:24px;cursor:pointer}
+header .gh{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;font-size:14px;white-space:nowrap}
+header .gh:hover{opacity:.75}
+header .menu{display:none;background:none;border:0;color:var(--text);font-size:24px;cursor:pointer}
 footer{margin-top:60px;color:var(--dim);font-size:13px}
 footer a{color:var(--dim)}
 footer .theme{float:right;display:flex;align-items:center;gap:8px}
@@ -562,6 +571,8 @@ footer select:hover{background:var(--buttonHover)}
 footer select:focus{outline:1px solid var(--green)}
 #hello{position:fixed;z-index:9;right:22px;bottom:22px;max-width:360px;padding:16px 18px;background:var(--night);border:1px solid var(--edge);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14.5px}
 #hello p{margin:0 0 12px}
+#hello label{display:flex;align-items:center;gap:8px;margin:0 0 12px;cursor:pointer;color:var(--muted,var(--text))}
+#hello input{accent-color:var(--green);margin:0}
 #hello button{padding:6px 16px;border:0;border-radius:4px;background:var(--moss);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 #hello button:hover{background:var(--green)}
 .wrap{display:grid;grid-template-columns:250px minmax(0,1fr) 210px;gap:34px;max-width:1380px;margin:0 auto;padding:0 22px}

@@ -5,6 +5,10 @@
 
 namespace gdk {
 
+namespace ui {
+class Painter;
+}
+
 /// Your code, run at set moments of each frame; give it to gdk::runGDK().
 class LoopDelegate
 {
@@ -22,8 +26,8 @@ public:
   virtual void beforeRender(float dt) { (void)dt; }
   /// After the scene is drawn, before the user interface.
   virtual void afterRender(float dt) { (void)dt; }
-  /// Draw your user interface here with the gdk::ui functions; it is drawn over the scene.
-  virtual void drawUI() {}
+  /// Draw your user interface here, with ui; it is drawn over the scene.
+  virtual void drawUI(gdk::ui::Painter& ui) { (void)ui; }
   /// End of the frame; everything is drawn.
   virtual void afterFrame(float dt) { (void)dt; }
 };
