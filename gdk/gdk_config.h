@@ -21,6 +21,8 @@ struct Config
   const char* dataDir;
   /// How the picture is made, a pipeline file in the data folder; the built-in simple pipeline if NULL or "".
   const char* pipeline;
+  /// A file the log is also written into, from the folder the game is started in, made anew each start; none if NULL or "".
+  const char* logFile;
 };
 
 } // namespace gdk

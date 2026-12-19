@@ -39,7 +39,7 @@ The GDK is a layer of plain functions over the Rastodon engine. A game includes 
 
 `gdk/gdk.h` needs nothing but the other headers in `gdk/`: nothing of the engine, and nothing of the standard library. Its vectors and rotations are the GDK's own, see [Types](types.md). Two headers are private and not for games outside this repository: `gdk/gdk_engine.h` (the engine's headers, and from a handle to the engine's object) and `gdk/gdk_internal.h` (the inside of the GDK).
 
-**Namespaces:** Use the namespaced wrappers (for example `gdk::runGDK`, `gdk::assets::loadAssetsFile`, `gdk::SCENE_GAME`, `gdk::object::createObject`, `gdk::mesh::loadMesh`). Core lifecycle, sync, input, camera, and scene-flow APIs live directly in `gdk::`; other modules use nested namespaces (`gdk::object::`, `gdk::mesh::`, …).
+**Namespaces:** Use the namespaced wrappers (for example `gdk::runGDK`, `gdk::assets::loadAssetsFile`, `gdk::object::createObject`, `gdk::mesh::loadMesh`). Core lifecycle, sync, input, camera, and scene-flow APIs live directly in `gdk::`; other modules use nested namespaces (`gdk::object::`, `gdk::mesh::`, …).
 
 
 Angles are in **degrees** unless noted otherwise. Object, mesh, material, and shader handles are positive integers; `0` means invalid / not found.

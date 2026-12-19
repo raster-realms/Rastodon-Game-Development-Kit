@@ -808,6 +808,379 @@ void setObjectPhysicsMaterial(int object, int material);
 void addContactMaterial(int materialA, int materialB, float friction, float restitution);
 } // namespace physics
 } // namespace gdk
+
+namespace gdk {
+/// Render passes of the game's own.
+namespace render {
+/// The code of a pass of the game, for a pipeline file that has a pass with its
+/// name (see the config's `pipeline`).
+class Pass
+{
+public:
+  virtual ~Pass() {}
+  virtual void begin() {} // the renderer is there
+  virtual void end() {}   // before it goes
+  /// Its turn in the frame. With a shader in the file that one is drawn next, if
+  /// this returns true.
+  virtual bool run(float dt)
+  {
+    (void)dt;
+    return true;
+  }
+  /// The shader is in use: setPassValue and setPassTexture are for here.
+  virtual void bind() {}
+};
+/// Before initGDK. The pass stays yours and has to last until closeGDK.
+void addPass(const char* name, Pass* pass);
+void setPassValue(const char* uniform, int value);
+void setPassValue(const char* uniform, float value);
+void setPassValue(const char* uniform, const Vec3& value);
+void setPassValue(const char* uniform, const Vec4& value);
+void setPassTexture(const char* uniform, int texture);
+/// Another value for a setting a pass has in the pipeline file. 0: there is none.
+int setPassSetting(const char* pass, const char* name, float value);
+int setPassSetting(const char* pass, const char* name, const float* values, int count);
+} // namespace render
+} // namespace gdk
+
+namespace gdk {
+/// Shaders of the game's own.
+namespace shader {
+constexpr int SHADER_VERTEX = 0;
+constexpr int SHADER_FRAGMENT = 1;
+
+int loadShaderCode(const char* key, const char* filepath, int shaderType);
+int createShaderProgram(const char* name, int vertCode, int fragCode);
+int createShader(const char* name, int renderProgram, int shadowProgram);
+int loadShader(const char* name);
+int shaderExist(int shader);
+int shaderCount(void);
+int shaderAt(int index);
+const char* shaderName(int shader);
+int shaderProgramCount(void);
+int shaderProgramAt(int index);
+const char* shaderProgramName(int program);
+int shaderCodeCount(void);
+int shaderCodeAt(int index);
+const char* shaderCodeName(int code);
+} // namespace shader
+} // namespace gdk
+
+namespace gdk {
+namespace spline {
+constexpr int SPLINE_CATMULL = 0;
+constexpr int SPLINE_BSPLINE = 1;
+constexpr int SPLINE_BEZIER = 2;
+constexpr int SPLINE_LINEAR = 3;
+
+void createSpline(int object);
+void deleteSpline(int object);
+int splinePointCount(int object);
+int addSplinePoint(int object, const Vec3& pos);
+void setSplinePoint(int object, int index, const Vec3& pos);
+/// all of the spline's points at once, its samples worked out once (adding
+/// or setting them one by one works them out again each time)
+void setSplinePoints(int object, const Vec3* positions, int count);
+Vec3 splineEvaluate(int object, float t);
+int splineEvaluateSample(int object, float t, Sample& sample);
+/// at a distance from the start, measured along the curve
+int splineEvaluateAt(int object, float distance, Sample& sample);
+Vec3 splineTangent(int object, float t);
+float splineProject(int object, const Vec3& point);
+float splineTravel(int object, float startT, float distance);
+Vec3 splinePointPosition(int object, int index);
+float splineLength(int object);
+void rebuildSpline(int object);
+void setSplineCurveType(int object, int curveType);
+void setSplineClosed(int object, int closed);
+/// samples cached per segment between two points (10 by default); evaluating
+/// goes straight between them, so a long smooth curve wants many
+void setSplineSampleRate(int object, int samplesPerSegment);
+/// Catmull-Rom knot spacing: 0 uniform (the default), 0.5 centripetal (no
+/// loops or overshoot between unevenly spaced points), 1 chordal
+void setSplineKnotParam(int object, float alpha);
+int splineClosed(int object);
+} // namespace spline
+} // namespace gdk
+
+namespace gdk {
+/// Textures and pictures.
+namespace texture {
+int textureCount(void);
+int textureAt(int index);
+const char* textureName(int texture);
+int findTexture(const char* name);
+int loadTexture(const char* filename);
+int createTextureFromPixels(const char* name, int width, int height, int channels, const unsigned char* pixels);
+int createTextureFromM3d(int mesh, int m3dTextureIndex);
+/// Deleting a texture renumbers the store: bind textures to materials again
+/// after deleting one.
+void deleteTexture(int texture);
+/// new pixels for a texture made by createTextureFromPixels, same size and
+/// channels (no store change, so materials keep it); 0 if the size differs
+int updateTexturePixels(int texture, int width, int height, const unsigned char* pixels);
+/// the same for a part of it, width x height from x, y; 0 if it doesn't fit
+int updateTextureArea(int texture, int x, int y, int width, int height, const unsigned char* pixels);
+int textureExist(int texture);
+void setMaterialTexture(int material, const char* uniform, int texture, int unit);
+} // namespace texture
+} // namespace gdk
+
+namespace gdk {
+/// Drawing the game's own user interface, in gdk::LoopDelegate::drawUI.
+/// The user interface: panels, text and images drawn over the scene.
+namespace ui {
+/// Where text sits in its box.
+constexpr int UI_ALIGN_LEFT = 0;
+constexpr int UI_ALIGN_CENTER = 1;
+constexpr int UI_ALIGN_RIGHT = 2;
+
+/// The screen's size, in the units the UI is drawn in: pixels, from the top left.
+float screenWidth(void);
+float screenHeight(void);
+/// How tall a line of text of that font height is, from one line to the next.
+float textLineHeight(int fontH);
+
+/// What draws the user interface. The GDK gives it to your drawUI, the moment of
+/// the frame when the UI is drawn; it can't be made or copied, so the UI can't be
+/// drawn at another moment.
+class Painter
+{
+public:
+  /// The colour of the text drawn from now on, and of the panels.
+  void setTextColor(float r, float g, float b, float a);
+  void setPanelColor(float r, float g, float b, float a);
+  /// A filled rectangle; x, y is its top left corner.
+  void panel(float x, float y, float w, float h);
+  /// Text in a box boxW wide, aligned in it; fontH is the font's height.
+  void text(float x, float y, float boxW, int align, int fontH, const char* text);
+  /// A thin line, w long.
+  void line(float x, float y, float w);
+  /// A texture (a gdk::texture handle) drawn in a rectangle, its alpha blended;
+  /// nothing for an unknown handle.
+  void image(int texture, float x, float y, float w, float h);
+
+private:
+  Painter() {}
+  Painter(const Painter&) = delete;
+  Painter& operator=(const Painter&) = delete;
+  friend struct PainterAccess;
+};
+} // namespace ui
+} // namespace gdk
+
+namespace gdk {
+/// Rooms and portals: what can be seen from where.
+namespace visibility {
+void deleteVisibilityRoom(int areaId);
+void linkVisibilityRooms(int areaA, int areaB);
+void unlinkVisibilityRooms(int areaA, int areaB);
+int visibilityRoomCount(void);
+void updateVisibility(void);
+int isVisibilityRoomActive(int areaId);
+int createVisibilityRoom(const char* name, const Vec3& boxMin, const Vec3& boxMax);
+void setVisibilityRoomBounds(int areaId, const Vec3& boxMin, const Vec3& boxMax);
+void setVisibilityRoomName(int areaId, const char* name);
+int findVisibilityRoomAt(const Vec3& point);
+} // namespace visibility
+} // namespace gdk
+
+namespace gdk {
+int initGDK(int width, int height, const char* title);
+int initGDKConfig(const Config* config);
+void closeGDK(void);
+/// Writes the log also into this file, from the folder the game is started in, made
+/// anew; NULL or "" stops writing into a file. 0 if the file can't be made.
+int setLogFile(const char* path);
+/// Your game's code for one frame; dt is the frame's time, in seconds.
+typedef void (*UpdateFunction)(float dt);
+/// Your game's user interface for one frame, drawn with ui over the scene.
+typedef void (*DrawUIFunction)(gdk::ui::Painter& ui);
+/// Runs the game, frame after frame, calling update in each one, right after the
+/// keys and the mouse are read, and drawUI once the scene is drawn (none if
+/// NULL). Returns 1 when stopGDK ended it, 0 when the window was closed.
+int runGDK(UpdateFunction update, DrawUIFunction drawUI = nullptr);
+/// The same with a delegate: its update, and its other moments.
+int runGDK(gdk::LoopDelegate* delegate);
+/// Ends runGDK once the frame it is in is done.
+void stopGDK(void);
+
+void clearGpuPickViewport(void);
+int gpuPickObject(float screenX, float screenY);
+int gpuPickObjectsInRect(float screenL, float screenT, float screenR, float screenB, int* outIds, int maxIds);
+int gpuPickWorldPos(float screenX, float screenY, Vec3& outPos);
+void pointCamera(const Vec3& target);
+void positionCamera(const Vec3& pos);
+unsigned int screenColorTextureId(void);
+void screenColorTextureSize(int* width, int* height);
+void setGpuPickViewport(float x, float y, float w, float h);
+void setPresentToDisplay(int enabled);
+/// fullscreen at the desktop's resolution (1), or back to the window (0)
+void setFullscreen(int fullscreen);
+void updateGpuPick(void);
+} // namespace gdk
+
+namespace gdk {
+/// Keyboard, mouse and game pads.
+namespace input {
+enum Key
+{
+  KEY_NONE,
+
+  /// special
+  KEY_UP,
+  KEY_DOWN,
+  KEY_LEFT,
+  KEY_RIGHT,
+
+  KEY_ENTER,
+  KEY_SPACE,
+
+  KEY_SHIFT,
+  KEY_CTRL,
+  KEY_ALT,
+  KEY_TAB,
+
+  KEY_ESCAPE,
+  KEY_DELETE,
+
+  /// symbolic
+  KEY_0,
+  KEY_1,
+  KEY_2,
+  KEY_3,
+  KEY_4,
+  KEY_5,
+  KEY_6,
+  KEY_7,
+  KEY_8,
+  KEY_9,
+
+  KEY_KP_0,
+  KEY_KP_1,
+  KEY_KP_2,
+  KEY_KP_3,
+  KEY_KP_4,
+  KEY_KP_5,
+  KEY_KP_6,
+  KEY_KP_7,
+  KEY_KP_8,
+  KEY_KP_9,
+
+  KEY_A,
+  KEY_B,
+  KEY_C,
+  KEY_D,
+  KEY_E,
+  KEY_F,
+  KEY_G,
+  KEY_H,
+  KEY_I,
+  KEY_J,
+  KEY_K,
+  KEY_L,
+  KEY_M,
+  KEY_N,
+  KEY_O,
+  KEY_P,
+  KEY_Q,
+  KEY_R,
+  KEY_S,
+  KEY_T,
+  KEY_U,
+  KEY_V,
+  KEY_W,
+  KEY_X,
+  KEY_Y,
+  KEY_Z,
+
+  /// function
+  KEY_F1,
+  KEY_F2,
+  KEY_F3,
+  KEY_F4,
+  KEY_F5,
+  KEY_F6,
+  KEY_F7,
+  KEY_F8,
+  KEY_F9,
+
+  KEY_SIZE
+};
+
+enum MouseButton
+{
+  BUTTON_LEFT = 0,
+  BUTTON_MIDDLE = 1,
+  BUTTON_RIGHT = 2,
+  BUTTON_SIZE = 3,
+};
+
+/// the controllers plugged in, each at a place from 0 to PAD_MAX - 1. One the
+/// engine knows (padIsStandard) has the axes and buttons below; a wheel or a
+/// joystick has its own numbers, its hats' directions after its buttons (up,
+/// right, down, left of each)
+enum
+{
+  PAD_MAX = 4,
+  PAD_AXES_MOST = 12,
+  PAD_BUTTONS_MOST = 64
+};
+
+enum PadAxis
+{
+  /// -1 left .. 1 right
+  PAD_LEFT_X = 0,
+  /// -1 up .. 1 down
+  PAD_LEFT_Y = 1,
+  PAD_RIGHT_X = 2,
+  PAD_RIGHT_Y = 3,
+  /// 0 .. 1
+  PAD_LEFT_TRIGGER = 4,
+  PAD_RIGHT_TRIGGER = 5
+};
+
+enum PadButton
+{
+  PAD_A = 0,
+  PAD_B = 1,
+  PAD_X = 2,
+  PAD_Y = 3,
+  PAD_BACK = 4,
+  PAD_GUIDE = 5,
+  PAD_START = 6,
+  PAD_LEFT_STICK = 7,
+  PAD_RIGHT_STICK = 8,
+  PAD_LEFT_SHOULDER = 9,
+  PAD_RIGHT_SHOULDER = 10,
+  PAD_UP = 11,
+  PAD_DOWN = 12,
+  PAD_LEFT = 13,
+  PAD_RIGHT = 14
+};
+
+int padConnected(int pad);
+const char* padName(int pad);
+/// the kind of device: to keep its settings by
+const char* padId(int pad);
+int padIsStandard(int pad);
+int padAxisCount(int pad);
+/// 0 until it has told where it is
+int padAxisKnown(int pad, int axis);
+float padAxis(int pad, int axis);
+int padButtonCount(int pad);
+int padButtonDown(int pad, int button);
+/// 0: it can't
+int padRumble(int pad, float low, float high, float seconds);
+
+int keyDown(Key key);
+int mouseX(void);
+int mouseY(void);
+int mouseButtonDown(MouseButton button);
+int mouseWheelX(void);
+int mouseWheelY(void);
+} // namespace input
+} // namespace gdk
 #endif
 
 #endif
