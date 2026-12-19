@@ -15,6 +15,8 @@ The GDK is what a game is written against. The Rastodon engine under it is close
 
 Feedback and support are appreciated. Tell us what you make with it, what is missing and what gets in your way, in the [issues](https://github.com/raster-realms/Rastodon-Game-Development-Kit/issues). And if you like the work, you can support it on Ko-fi.
 
+**[Read the manual](https://raster-realms.github.io/Rastodon-Game-Development-Kit/)**: every part of the GDK, with examples.
+
 > Work in progress: the GDK's headers and their manual pages are arriving here a piece at a time. The engine's libraries, the GDK's sources and a build file follow, and until then a game cannot be built from this repository alone.
 
 ## How it fits together
@@ -22,7 +24,7 @@ Feedback and support are appreciated. Tell us what you make with it, what is mis
 - **The engine** (`rastodon.dll`, closed): rendering, physics, animation, sound, assets. Everything it offers is a plain C interface, so it does not care how a game is built, and other languages can use it too.
 - **The GDK** (open, `gdk/`): the friendly layer over the engine, in namespaces such as `gdk::object`, `gdk::mesh`, `gdk::physics`. There is no GDK library: a game builds its sources however it likes, into the game itself or a library of its own.
 - **Its types** (`gdk/gdk_types.h`): `gdk::Vec2`, `Vec3`, `Vec4`, `Quat` and `Basis`, plain floats with nothing included, so a game can keep the math it likes beside them.
-- **The manual** (`site/pages/`): a page per part of the GDK, in markdown.
+- **The manual** (`site/pages/`, [read it online](https://raster-realms.github.io/Rastodon-Game-Development-Kit/)): a page per part of the GDK, in markdown, made into a website on every push.
 
 ## Your own math
 
