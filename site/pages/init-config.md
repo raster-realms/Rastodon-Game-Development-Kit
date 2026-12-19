@@ -41,7 +41,7 @@ The GDK comes with two pipeline files, in its `pipelines` folder:
 | File | What it draws |
 |------|---------------|
 | `simple.json` | Lit objects, with no shadows. It is cheap, and it is built into the engine: it is what you get when `pipeline` is left empty. |
-| `deferred.json` | Everything: shadows, global illumination, ambient occlusion, bloom, the sky's clouds and smoothed edges. It costs more. |
+| `deferred.json` | Everything: shadows, ambient occlusion, bloom, the sky's clouds and smoothed edges. It costs more. |
 
 To use `deferred.json`, copy it into your data folder's `pipelines` folder and name it in the config:
 

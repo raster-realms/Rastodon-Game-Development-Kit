@@ -19,7 +19,7 @@ source for now and comes as built libraries; it may become open source later.
 
 - **[Start](scene-modes-and-updates.md)** The window, the frame loop, input and the camera.
 - **[Scene](objects.md)** Objects, meshes, materials, textures, M3D models and animation.
-- **[Rendering](render-passes.md)** Render passes, shaders, lights, light volumes, rooms and portals, particles and decals.
+- **[Rendering](render-passes.md)** Render passes, shaders, lights, rooms and portals, particles and decals.
 - **[Motion](collision.md)** Collision, rigid bodies and joints, splines, path followers and nav meshes.
 - **[Data](object-graphs.md)** Object graphs, links between objects, math helpers.
 

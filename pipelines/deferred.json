@@ -16,7 +16,6 @@
   "passes": [
     "shadows",
     "gbuffer",
-    "gi_bake",
     {
       "name": "lights",
       "shaders": {
@@ -27,7 +26,7 @@
       "settings": { "lambert_scale": 1.0, "ambient_light": 0.0 }
     },
     {
-      "name": "ssao_gi",
+      "name": "ssao",
       "shader": "./shaders/pipelines/deferred/screenspace/ssao.frag",
       "settings": { "hbao_bias": 0.05, "hbao_intensity": 2.0, "hbao_contrast": 1.12 }
     },

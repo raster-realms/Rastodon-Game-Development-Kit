@@ -91,9 +91,8 @@ struct Stats
   // the render passes, by name; 0 for a pass that did not run, or is not in the pipeline
   float shadowsMs;
   float gbufferMs;
-  float giBakeMs;
   float lightsMs;
-  float ssaoGiMs;
+  float ssaoMs;
   float bloomMs;
   float skyMs;
   float composeMs;

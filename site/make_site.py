@@ -73,11 +73,11 @@ CUTS = [
 LEFT_OUT = ["Contents", "Samples program"]
 
 MENU = [
-    ("Start", ["Scene modes and updates", "Application lifecycle", "Loop delegate", "Init config", "Game flow",
+    ("Start", ["Scene updates", "Application lifecycle", "Loop delegate", "Init config", "Game flow",
                "Input", "Camera", "User interface"]),
     ("Scene", ["Objects", "Scene object search", "Meshes", "Materials", "Textures", "M3D loading notes",
                "Animation", "Asset resources"]),
-    ("Rendering", ["Render passes", "Shaders", "Lights", "GI volumes", "Visibility rooms and portals",
+    ("Rendering", ["Render passes", "Shaders", "Lights", "Visibility rooms and portals",
                    "Visual effects", "Debug draw"]),
     ("Motion", ["Collision", "Physics", "Splines", "Path followers", "Nav meshes"]),
     ("Data", ["Object graphs", "Object links", "Math helpers"]),
@@ -86,7 +86,7 @@ MENU = [
 CARDS = {
     "Start": "The window, the frame loop, input and the camera.",
     "Scene": "Objects, meshes, materials, textures, M3D models and animation.",
-    "Rendering": "Render passes, shaders, lights, light volumes, rooms and portals, particles and decals.",
+    "Rendering": "Render passes, shaders, lights, rooms and portals, particles and decals.",
     "Motion": "Collision, rigid bodies and joints, splines, path followers and nav meshes.",
     "Data": "Object graphs, links between objects, math helpers.",
 }

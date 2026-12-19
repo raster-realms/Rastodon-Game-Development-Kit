@@ -70,9 +70,8 @@ Every name, of a texture or a pass, may be there only once.
 |------|--------------|-----------------|--------------------|------------|
 | `shadows` | Draws the shadow map. | | `default_shadow_depthmap` | |
 | `gbuffer` | Draws the scene's objects: their colour, position, normal, glow and depth. | | `render_albedo`, `render_position`, `render_normal`, `render_emission`, `render_depthmap` | |
-| `gi_bake` | Bakes the [GI volumes](gi-volumes.md) that are waiting. | | | |
 | `lights` | Lights the scene. | `gbuffer` | `screen_albedo`, `screen_albedo2`, `default_shadow_depthmap` | `shaders`: `lights`, `shadow_mask`, `shadow_blur` |
-| `ssao_gi` | Darkens corners and creases (ambient occlusion). | `gbuffer` | `screen_albedo`, `screen_albedo2` | `shader` |
+| `ssao` | Darkens corners and creases (ambient occlusion). | `gbuffer` | `screen_albedo`, `screen_albedo2` | `shader` |
 | `bloom` | Makes bright parts glow. | `gbuffer` | `screen_albedo`, `screen_albedo2`, `screen_bloom` | `shader` |
 | `sky` | Draws the sky's clouds. | `gbuffer` | `render_depthmap` | `shaders`: `noise`, `clouds`, `blend` |
 | `compose` | Puts it together, with exposure and gamma. | `gbuffer` | `screen_albedo`, `screen_albedo2` | `shader` |

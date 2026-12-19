@@ -210,9 +210,8 @@ struct Stats
   /// The render passes, by name.
   float shadowsMs;
   float gbufferMs;
-  float giBakeMs;
   float lightsMs;
-  float ssaoGiMs;
+  float ssaoMs;
   float bloomMs;
   float skyMs;
   float composeMs;
@@ -250,6 +249,213 @@ void drawCylinder(const Basis& bas, float radius, float height, int segments, fl
 void drawFrustrum(const Basis& bas, float fovDeg, float znear, float zfar, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
 void drawOrthoFrustrum(const Basis& bas, float halfWidth, float halfHeight, float znear, float zfar, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
 } // namespace debug
+} // namespace gdk
+
+namespace gdk {
+/// Particles, trails, billboards and decals.
+namespace fx {
+/// freezes the particles and decals where they are (a game's pause menu):
+/// emitters stop, particles hold still and don't age, decals don't fade
+void setEffectsPaused(int paused);
+void createParticleEmitter(int object);
+void deleteParticleEmitter(int object);
+void setParticleEmitterEnabled(int object, int enabled);
+void setParticleEmitterRate(int object, float rate);
+void setParticleEmitterLifetime(int object, float lifetime);
+void setParticleEmitterRadius(int object, float radius);
+void setParticleEmitterVelocity(int object, float x, float y, float z);
+void setParticleEmitterSpread(int object, float spread);
+void setParticleEmitterSpin(int object, float spin);
+void setParticleEmitterSize(int object, float size);
+/// its particles thrown and falling: fall times g, air drag 1/s (0, 0: they
+/// float like smoke)
+void setParticleEmitterFall(int object, float fall, float airDrag);
+void setParticleEmitterTexture(int object, const char* path);
+void createTrailRenderer(int object);
+void deleteTrailRenderer(int object);
+void setTrailEnabled(int object, int enabled);
+void setTrailWidth(int object, float width);
+void setTrailFollowObject(int object, int follow);
+void setTrailMinSegmentLen(int object, float length);
+void setTrailLength(int object, float length);
+void setTrailSections(int object, int sections);
+void createBillboard(int object);
+void deleteBillboard(int object);
+void setBillboardEnabled(int object, int enabled);
+void setBillboardSize(int object, float size);
+void setBillboardMode(int object, int mode);
+void setBillboardTexture(int object, const char* path);
+int spawnBillboard(float x, float y, float z, float size, int mode, const char* texture);
+/// width x height billboard (mode 0 faces the camera, 1 stays upright and
+/// turns around Z); returns the pool slot for despawnBillboard
+int spawnBillboardRect(float x, float y, float z, float width, float height, int mode, const char* texture);
+void despawnBillboard(int slot);
+/// an upright one (mode 1) lit as the round crown of a tree: shape 1 an egg
+/// round `middle` (-1 the picture's bottom, 1 its top), 2 a cone; 0 flat
+void setBillboardCrown(int slot, int shape, float middle);
+void createDecalSpawner(int object);
+void deleteDecalSpawner(int object);
+void setDecalSpawnerEnabled(int object, int enabled);
+void setDecalSpawnerSize(int object, float size);
+void setDecalSpawnerLifetime(int object, float lifetime);
+void setDecalSpawnerInterval(int object, float interval);
+void setDecalSpawnerTexture(int object, const char* path);
+int projectDecal(int object);
+/// one projected decal box, placed directly (no spawner): a box centred on pos,
+/// width across, length along 'along', depth along 'down' (the projection
+/// direction, into the surface). The texture's u runs across, v along.
+struct DecalBox
+{
+  Vec3 pos;
+  Vec3 along;
+  Vec3 down;
+  float width = 0.3f;
+  float length = 1.0f;
+  float depth = 0.5f;
+  float lifetime = 10.0f;
+  /// > 0: hold, then fade over the last fadeTime s; 0: fade all life
+  float fadeTime = 0.0f;
+  /// opacity
+  float strength = 1.0f;
+  /// texture repeats along the box
+  float vScale = 1.0f;
+  /// texture v at the box's back end
+  float vOffset = 0.0f;
+  const char* texture = nullptr;
+};
+int projectDecalBox(const DecalBox& d);
+/// a decal that stays until deleted and is moved with moveDecal (a car's
+/// shadow, say): lifetime and fading are ignored. Returns a handle, 0 if none
+int createDecal(const DecalBox& d);
+/// moves (and resizes, and sets the strength of) a decal from createDecal
+void moveDecal(int decal, const DecalBox& d);
+void deleteDecal(int decal);
+void clearDecals(void);
+} // namespace fx
+} // namespace gdk
+
+namespace gdk {
+/// Layers of the scene.
+namespace layer {
+int appendScene(void);
+void clearScene(int handle);
+} // namespace layer
+} // namespace gdk
+
+namespace gdk {
+/// Lights, the sun, the sky and fog.
+namespace light {
+/// equirectangular sky panorama shown wherever nothing is drawn (u = azimuth
+/// around Z, v = 0 at the zenith); 0 goes back to the flat sky colour
+void setSkyTexture(int texture);
+/// a procedural sky instead of the panorama (on 0: back to it): a gradient
+/// from the horizon colour up to the zenith's, the sun's disk and glow in its
+/// colour (towardsSun: where it stands), clouds 0 none .. 1 overcast. Colours
+/// as displayed (0..1). Water (the normal buffer's w 2) reflects it.
+void setProceduralSky(int on, const Vec3& zenith, const Vec3& horizon, const Vec3& sun,
+                      const Vec3& towardsSun, float clouds);
+/// the clouds of the procedural sky. Baked (1): the whole sky is drawn once and
+/// stands still until it is changed, next to free every frame (a change of the
+/// sky takes about half a second to show). Moving (0, the default): they drift with
+/// the wind and the camera can fly between and over them, some ms a frame
+void setCloudsBaked(int baked);
+/// where their layer is (m over z 0) and how they look: softness 0 crisp puffs
+/// .. 1 soft banks
+void setCloudShape(float base, float top, float softness);
+/// the wind that carries moving clouds, m/s over the ground
+void setCloudWind(float x, float y);
+/// the map's water: one plane at `level` filling every low place (on 0: none),
+/// its colour as displayed and how clear it is (m: half the light gone)
+void setWaterPlane(int on, float level, const Vec3& colour, float clarity);
+/// the screen as an old console's picture: big pixels, `across` by `down`
+/// (0: off, the full picture), over `fill` of the screen's width (1: all of
+/// it; less: black bars at the sides). The UI drawn over it stays sharp
+void setRetroPicture(int across, int down, float fill);
+/// the finished picture's colour tone (the UI over it keeps its colours). As
+/// it stands here it changes nothing
+struct PictureTone
+{
+  float brightness = 1.0f, contrast = 1.0f, saturation = 1.0f;
+  /// -1 blue .. 1 orange
+  float warmth = 0.0f;
+  /// -1 green .. 1 magenta
+  float tint = 0.0f;
+  /// how far the black is raised to grey
+  float blacks = 0.0f;
+  /// how much darker the corners are
+  float vignette = 0.0f;
+  /// the steps a colour has, dithered (0: all; a PlayStation: 32)
+  float levels = 0.0f;
+  /// a colour added where it is dark
+  Vec3 shadows = Vec3(0.0f, 0.0f, 0.0f);
+  /// and where it is light
+  Vec3 lights = Vec3(0.0f, 0.0f, 0.0f);
+};
+void setPictureTone(const PictureTone& tone);
+/// the finished picture blurred, 0 (sharp) to 1 (the UI over it stays sharp)
+void setPictureBlur(float amount);
+/// with it, something held up to the camera: what is nearer than `within` (m)
+/// stays sharp and bright (0: nothing), the rest is `dark` (0..1) darker
+void setPictureFront(float within, float dark);
+constexpr int LIGHT_PROJ = 0;
+constexpr int LIGHT_PROJ_CONE = 1;
+constexpr int LIGHT_OMNI = 2;
+
+int createLight(int lightType);
+void deleteLight(int light);
+int lightExist(int light);
+void setLightEnabled(int light, int enabled);
+void setLightCastShadows(int light, int castShadows);
+void setLightIntensity(int light, float intensity);
+void setLightRange(int light, float range);
+void setLightSpotAngle(int light, float angle);
+void setLightArea(int light, int areaId);
+void createSun(void);
+void deleteSun(void);
+int sunExist(void);
+void setSunEnabled(int enabled);
+void setSunCastShadows(int castShadows);
+void setSunIntensity(float intensity);
+void setLightColor(int light, const Vec3& color);
+void positionLight(int light, const Vec3& pos);
+Vec3 lightPosition(int light);
+void setLightWorldLookAt(int light, const Vec3& worldPos, const Vec3& target);
+void pointLight(int light, const Vec3& target);
+int objectForLight(int light);
+int objectHasLight(int object);
+void createObjectLight(int object, int lightType);
+int objectLightType(int object);
+void setObjectLightType(int object, int lightType);
+void setObjectLightEnabled(int object, int enabled);
+void setObjectLightCastShadows(int object, int castShadows);
+void setObjectLightUseDynamicShadow(int object, int useDynamicShadow);
+void setObjectLightColor(int object, const Vec3& color);
+void setObjectLightIntensity(int object, float intensity);
+void setObjectLightRange(int object, float range);
+void setObjectLightSpotAngle(int object, float angle);
+void setObjectLightArea(int object, int areaId);
+void pointObjectLight(int object, const Vec3& target);
+void setSunColor(const Vec3& color);
+void pointSun(const Vec3& target);
+/// the way the sun's light travels (a direction; it is normalized)
+void setSunDirection(const Vec3& direction);
+void rotateSun(const Vec3& euler);
+/// the sun's static shadows (everything not dynamic, billboards included,
+/// turned to the sun and cut out by their alpha) baked once over these world
+/// bounds into a map of mapSize texels a side. The camera's cascades are still
+/// drawn live on top: the static scenery in the near ones, the dynamic objects
+/// in all. mapSize 0 turns it off.
+void setSunShadowBounds(const Vec3& boundsMin, const Vec3& boundsMax, int mapSize);
+/// bake the sun's world shadow map again (the static scenery changed)
+void rebakeSunShadow(void);
+/// where the sun's four shadow cascades end, in metres in front of the camera
+/// (the last is how far the live shadows reach); all 0: worked out by the
+/// engine from its shadow distance
+void setSunCascadeSplits(float split0, float split1, float split2, float split3);
+Vec3 sunAngles(void);
+/// the way the sun's light travels (unit; zero when there is no sun)
+Vec3 sunDirection(void);
+} // namespace light
 } // namespace gdk
 #endif
 

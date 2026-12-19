@@ -62,7 +62,7 @@ Back in the day, we used DarkGDK to learn how a game works - the loop, inputs, o
 - **Models**: load `.m3d` models, or make your own from triangles; change their vertices while the game runs.
 - **Animation**: skeletal animation of models, with clips to play, loop and blend.
 - **Materials, textures and shaders**: materials from JSON, your own shaders in GLSL or Slang.
-- **Lighting**: point, spot and sun lights with shadows; global illumination volumes.
+- **Lighting**: point, spot and sun lights with shadows.
 - **Sky and water**: a sky picture or a procedural sky with a sun and clouds that drift; a water plane that reflects it.
 - **The picture**: render pipelines in JSON (comes with a differed one, and a simple one). You can define your own passes and create custom pipelines.
 - **Effects**: particles, trails, billboards and decals.
