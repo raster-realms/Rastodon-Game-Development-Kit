@@ -9,7 +9,7 @@
 
 The **Rastodon GDK** (Game Development Kit) is the open source kit for making games, small game prototypes, or other rasterized graphical applications. It runs on Rastodon, a feature rich, simple and robust game engine for desktop, web and mobile, by [Raster Realms](https://raster-realms.com/).
 
-The GDK is inspired by projects like [Dark GDK](https://en.wikipedia.org/wiki/The_Game_Creators): a game is plain function calls on objects you refer to by integer handles, with no framework to learn first.
+The GDK is inspired by projects like [Dark GDK](https://moddb.fandom.com/wiki/Dark_GDK): a game is plain function calls on objects you refer to by integer handles, with no framework to learn first.
 
 The GDK is what a game is written against. The Rastodon engine under it is closed source for now and comes as a built library; it may become open source too at some point. We need to break it down into components first, and have each component be delivered separately.
 
