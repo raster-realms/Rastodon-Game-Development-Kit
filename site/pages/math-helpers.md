@@ -2,6 +2,18 @@
 
 All trig functions use **degrees**.
 
+C's own `sinf`, `cosf`, `atan2f` and the like use radians. To go between the two:
+
+| Constant | Description |
+|----------|-------------|
+| `gdk::math::DEG_TO_RAD` | Multiply degrees by it to get radians: `90.0f * gdk::math::DEG_TO_RAD` is π / 2. |
+| `gdk::math::RAD_TO_DEG` | Multiply radians by it to get degrees: `atan2f(y, x) * gdk::math::RAD_TO_DEG`. |
+
+```cpp
+const float turn = sinf(angle * gdk::math::DEG_TO_RAD); // the same as gdk::math::sin(angle)
+gdk::object::zRotateObject(ship, atan2f(dy, dx) * gdk::math::RAD_TO_DEG);
+```
+
 | Function | Description |
 |----------|-------------|
 | `float gdk::math::sin(float angle)` | Sine. |

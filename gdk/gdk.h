@@ -550,6 +550,9 @@ void setMaterialColor(int material, const Vec4& color);
 namespace gdk {
 /// Small math helpers on plain floats.
 namespace math {
+/// multiply degrees by DEG_TO_RAD for radians, radians by RAD_TO_DEG for degrees
+constexpr float DEG_TO_RAD = 3.14159265358979f / 180.0f;
+constexpr float RAD_TO_DEG = 180.0f / 3.14159265358979f;
 float sin(float angle);
 float cos(float angle);
 float tan(float angle);
