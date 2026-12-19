@@ -7,11 +7,11 @@
 
 # Rastodon GDK
 
-The **Rastodon GDK** (Game Development Kit) is the open source kit for making games, small game prototypes, or other rasterized graphical applications. It runs on Rastodon, a feature rich, simple and robust game engine for desktop, web and mobile, by Raster Realms.
+The **Rastodon GDK** (Game Development Kit) is the open source kit for making games, small game prototypes, or other rasterized graphical applications. It runs on Rastodon, a feature rich, simple and robust game engine for desktop, web and mobile, by [Raster Realms](https://raster-realms.com/).
 
 The GDK is inspired by projects like [Dark GDK](https://en.wikipedia.org/wiki/The_Game_Creators): a game is plain function calls on objects you refer to by integer handles, with no framework to learn first.
 
-The GDK is what a game is written against. The Rastodon engine under it is closed source for now and comes as a built library; it may become open source too at some point.
+The GDK is what a game is written against. The Rastodon engine under it is closed source for now and comes as a built library; it may become open source too at some point. We need to break it down into components first, and have each component be delivered separately.
 
 Feedback and support are appreciated. Tell us what you make with it, what is missing and what gets in your way, in the [issues](https://github.com/raster-realms/Rastodon-Game-Development-Kit/issues). And if you like the work, you can support it on Ko-fi.
 
@@ -46,13 +46,11 @@ Then `gdk::object::positionObject(ship, glm::vec3(1, 2, 3))` works, and `glm::ve
 
 Types are `ClassName`, functions and fields `methodName`, namespaces lowercase, constants `UPPER_CASE`.
 
-## Good for AI agents
+## Good for AI agents or learning how to code
 
-The GDK works well with AI coding agents, for a few plain reasons:
-
+Back in the day, we used DarkGDK to learn how a game works - the loop, inputs, objects, etc. We try to bring that fun and joy of learning back. Start easily and go with your own pace. Experiment on a small scale, with no complicated setups. We think, it is great for beginner game programming, as we started that way back in the day. The GDK works well with AI coding agents too. You can learn with the agent too, as the code is simple and easy to read. This will make the experimentation process even more fun for some people. Here are a few benefits of using the Rastodon GDK, with AI:
 - **It is small and all in one place.** The whole GDK is one header and one manual. An agent can read all of it before it writes a line, instead of guessing.
-- **Objects are integer handles.** A model, a light, a texture is an `int` you get back and pass on. There are no classes to build up, no ownership and no lifetimes to get wrong.
-- **The names say what they do.** `positionObject`, `setLightColor`, `loadMesh`: an agent can find the function it needs by its name, and a person can read what the agent wrote.
+- **Objects are integer handles.** A model, a light, a texture is an `int` you get back and pass on. There are no classes to build up, ownership is simple and explicit.
 - **The data is text.** Asset lists, materials, render pipelines and scenes are JSON, and shaders are text files. An agent can read and change them like code.
 - **It runs from the command line, and says what went wrong.** A game is built and started with ordinary commands, and a mistake ends up in the log in words. An agent can try its own work and fix it.
 
@@ -64,7 +62,7 @@ The GDK works well with AI coding agents, for a few plain reasons:
 - **Materials, textures and shaders**: materials from JSON, your own shaders in GLSL or Slang.
 - **Lighting**: point, spot and sun lights with shadows; global illumination volumes.
 - **Sky and water**: a sky picture or a procedural sky with a sun and clouds that drift; a water plane that reflects it.
-- **The picture**: render pipelines in JSON (a full one, a cheaper one, or your own passes); colour tone; an old-console look with big pixels.
+- **The picture**: render pipelines in JSON (comes with a differed one, and a simple one). You can define your own passes and create custom pipelines.
 - **Effects**: particles, trails, billboards and decals.
 - **Physics**: rigid bodies, forces and joints.
 - **Collision**: colliders, collision events, ray casts and queries for what is inside a sphere or a box.
