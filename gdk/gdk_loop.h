@@ -5,14 +5,15 @@
 
 namespace gdk {
 
-/// Your code, run at set moments of each frame; give it to gdk::loopGDK().
+/// Your code, run at set moments of each frame; give it to gdk::runGDK().
 class LoopDelegate
 {
 public:
   virtual ~LoopDelegate() = default;
 
-  /// Start of the frame; input is already read.
-  virtual void beforeFrame(float dt) { (void)dt; }
+  /// Your game's code for the frame: the keys and the mouse are just read; the
+  /// physics and the drawing come after it.
+  virtual void update(float dt) { (void)dt; }
   /// Before each physics step; `dt` is the step's time.
   virtual void beforeSceneUpdate(float dt) { (void)dt; }
   /// After each physics step; `dt` is the step's time.
@@ -21,6 +22,8 @@ public:
   virtual void beforeRender(float dt) { (void)dt; }
   /// After the scene is drawn, before the user interface.
   virtual void afterRender(float dt) { (void)dt; }
+  /// Draw your user interface here with the gdk::ui functions; it is drawn over the scene.
+  virtual void drawUI() {}
   /// End of the frame; everything is drawn.
   virtual void afterFrame(float dt) { (void)dt; }
 };

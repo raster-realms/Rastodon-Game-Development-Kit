@@ -22,7 +22,7 @@ Feedback and support are appreciated. Tell us what you make with it, what is mis
 - **The engine** (`rastodon.dll`, closed): rendering, physics, animation, sound, assets. Everything it offers is a plain C interface, so it does not care how a game is built, and other languages can use it too.
 - **The GDK** (open, `gdk/`): the friendly layer over the engine, in namespaces such as `gdk::object`, `gdk::mesh`, `gdk::physics`. There is no GDK library: a game builds its sources however it likes, into the game itself or a library of its own.
 - **Its types** (`gdk/gdk_types.h`): `gdk::Vec2`, `Vec3`, `Vec4`, `Quat` and `Basis`, plain floats with nothing included, so a game can keep the math it likes beside them.
-- **The manual** (`gdk/site/pages/`): a page per part of the GDK, in markdown.
+- **The manual** (`site/pages/`): a page per part of the GDK, in markdown.
 
 ## Your own math
 
