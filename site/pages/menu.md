@@ -1,5 +1,6 @@
 ## Start
 
+
 - [Application lifecycle](application-lifecycle.md)
 - [Init config](init-config.md)
 - [Loop delegate](loop-delegate.md)
@@ -8,6 +9,7 @@
 - [Camera](camera.md)
 - [User interface](user-interface.md)
 - [Types](types.md)
+- [Cube example](cube-example.md)
 - [Log](log.md)
 
 ## Scene

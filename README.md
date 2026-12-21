@@ -17,7 +17,6 @@ Feedback and support are appreciated. Tell us what you make with it, what is mis
 
 **[Read the manual](https://raster-realms.github.io/Rastodon-Game-Development-Kit/)**: every part of the GDK, with examples.
 
-> Work in progress: the GDK's headers and their manual pages are arriving here a piece at a time. The engine's libraries, the GDK's sources and a build file follow, and until then a game cannot be built from this repository alone.
 
 ## How it fits together
 
@@ -73,6 +72,78 @@ Back in the day, we used DarkGDK to learn how a game works - the loop, inputs, o
 - **Input**: keyboard, mouse and game pads.
 - **Tools for making it**: debug lines and shapes, and picking objects with the mouse.
 - **Your own user interface**: draw it in a function of yours each frame.
+
+## Your first game
+
+On Windows you need Visual Studio (2019 or newer) and CMake; the engine brings SDL2 and GLEW with it. On Linux, SDL2, GLEW and PulseAudio come from the system's packages.
+
+**1. Get the GDK, and the engine inside it, in `rastodon/`:**
+
+```
+git clone https://github.com/raster-realms/Rastodon-Game-Development-Kit gdk
+git clone https://github.com/raster-realms/Rastodon-Game-Engine gdk/rastodon
+```
+
+**2. Make a folder for your game beside `gdk`, with two files.**
+
+`CMakeLists.txt`:
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+project(my_game CXX)
+add_subdirectory(../gdk gdk)
+add_executable(my_game main.cpp)
+target_link_libraries(my_game gdk)
+rastodon_copy_runtime_dlls(my_game)
+```
+
+`main.cpp`:
+
+```cpp
+#include <gdk/gdk.h>
+
+static int cube = 0;
+static float seconds = 0.0f;
+
+void update(float dt)
+{
+  seconds += dt;
+  gdk::object::rotateObject(cube, gdk::Vec3(0.0f, seconds, seconds * 0.5f));
+  if (gdk::input::keyDown(gdk::input::KEY_ESCAPE)) {
+    gdk::stopGDK();
+  }
+}
+
+int main()
+{
+  if (!gdk::initGDK(1280, 720, "My Game")) {
+    return -1;
+  }
+  const int mesh = gdk::mesh::createMeshCube(1.0f);
+  const int red = gdk::material::createMaterial("red");
+  gdk::material::setMaterialColor(red, gdk::Vec4(0.9f, 0.2f, 0.2f, 1.0f));
+  gdk::material::setMeshMaterial(mesh, red);
+  cube = gdk::object::allocObjectId();
+  gdk::object::createObject(cube, mesh);
+  gdk::light::createSun();
+  gdk::light::setSunDirection(gdk::Vec3(-0.4f, -1.0f, -0.6f));
+  gdk::positionCamera(gdk::Vec3(0.0f, 1.5f, 4.0f));
+  gdk::pointCamera(gdk::Vec3(0.0f, 0.0f, 0.0f));
+  gdk::runGDK(update);
+  gdk::closeGDK();
+  return 0;
+}
+```
+
+**3. Build it and start it:**
+
+```
+cmake -S . -B build
+cmake --build build --config Release
+build\Release\my_game.exe
+```
+
+A red cube turns in the sunlight; Escape ends it. Everything the engine needs to draw is built into it, so there is no data folder to copy yet. Your own models, textures and sounds go in one, see [Init config](https://raster-realms.github.io/Rastodon-Game-Development-Kit/init-config.html). The [manual](https://raster-realms.github.io/Rastodon-Game-Development-Kit/) goes on from here, starting with the [Application lifecycle](https://raster-realms.github.io/Rastodon-Game-Development-Kit/application-lifecycle.html).
 
 ## Licence
 

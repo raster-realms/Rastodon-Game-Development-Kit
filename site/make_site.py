@@ -74,7 +74,7 @@ LEFT_OUT = ["Contents", "Samples program"]
 
 MENU = [
     ("Start", ["Application lifecycle", "Init config", "Loop delegate", "Scene updates",
-               "Input", "Camera", "User interface"]),
+               "Input", "Camera", "User interface", "Cube example"]),
     ("Scene", ["Objects", "Scene object search", "Meshes", "Materials", "Textures", "M3D loading notes",
                "Animation", "Asset resources"]),
     ("Rendering", ["Render passes", "Shaders", "Lights", "Visibility rooms and portals",
@@ -85,7 +85,7 @@ MENU = [
 ]
 
 CARDS = {
-    "Start": "The window, the frame loop and input, and what the player sees: the camera and the user interface.",
+    "Start": "A first game, the window, the frame loop and input, and what the player sees: the camera and the user interface.",
     "Scene": "Objects, meshes, materials, textures, M3D models and animation.",
     "Rendering": "Render passes, shaders, lights, rooms and portals, particles and decals.",
     "Motion": "Collision, rigid bodies and joints, splines, path followers and nav meshes.",

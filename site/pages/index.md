@@ -17,11 +17,12 @@ source for now and comes as built libraries; it may become open source later.
 
 ## What is in it
 
-- **[Start](scene-updates.md)** The window, the frame loop, input and the camera.
+- **[Start](application-lifecycle.md)** A first game, the window, the frame loop and input, and what the player sees: the camera and the user interface.
 - **[Scene](objects.md)** Objects, meshes, materials, textures, M3D models and animation.
 - **[Rendering](render-passes.md)** Render passes, shaders, lights, rooms and portals, particles and decals.
 - **[Motion](collision.md)** Collision, rigid bodies and joints, splines, path followers and nav meshes.
 - **[Data](object-graphs.md)** Object graphs, links between objects, math helpers.
+- **[Sound](sound.md)** Sounds and music from ogg and mp3 files: volumes, fades and pitch.
 
 ## Good for AI agents
 

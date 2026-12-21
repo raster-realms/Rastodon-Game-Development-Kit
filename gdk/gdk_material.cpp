@@ -95,6 +95,15 @@ gdk::material::createMaterial(const char* name)
   ::scene::visual::material* def = gdk_rt::default_material();
   ::scene::visual::material* mat = new ::scene::visual::material(
     alloc_material_key(name), def != NULL ? def->get_shader() : NULL);
+  if (def != NULL) {
+    // the default's pictures and values as well (its white texture0, Kd white):
+    // without them a new material samples whatever texture is bound
+    mat->vars.uniforms_texmap = def->vars.uniforms_texmap;
+    mat->vars.uniforms_float = def->vars.uniforms_float;
+    mat->vars.uniforms_vec3 = def->vars.uniforms_vec3;
+    mat->vars.uniforms_vec4 = def->vars.uniforms_vec4;
+    mat->vars.set_shader(mat->get_shader()); // (their places in the new one)
+  }
   game_instance->assets->add_material(mat);
   set_draw_order(mat, false, 0.0f); // (now that it has its number)
 
