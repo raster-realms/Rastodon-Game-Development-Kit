@@ -245,7 +245,8 @@ void drawSphere(const Basis& bas, float radius, int segments, float size = 2.0f,
 void drawSphereAt(const Vec3& pos, float radius, int segments, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
 void drawCone(const Basis& bas, float radius, float height, int segments, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
 void drawCylinder(const Basis& bas, float radius, float height, int segments, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
-void drawFrustrum(const Basis& bas, float fovDeg, float znear, float zfar, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
+/// fov: the angle it sees, top to bottom, in radians
+void drawFrustrum(const Basis& bas, float fov, float znear, float zfar, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
 void drawOrthoFrustrum(const Basis& bas, float halfWidth, float halfHeight, float znear, float zfar, float size = 2.0f, int xray = 0, const Vec4& color = Vec4(1.0f, 1.0f, 1.0f, 1.0f));
 } // namespace debug
 } // namespace gdk
@@ -389,6 +390,7 @@ void setLightEnabled(int light, int enabled);
 void setLightCastShadows(int light, int castShadows);
 void setLightIntensity(int light, float intensity);
 void setLightRange(int light, float range);
+/// the spot light's cone, in radians
 void setLightSpotAngle(int light, float angle);
 void setLightArea(int light, int areaId);
 void createSun(void);
@@ -420,6 +422,7 @@ void setSunColor(const Vec3& color);
 void pointSun(const Vec3& target);
 /// the way the sun's light travels (a direction; it is normalized)
 void setSunDirection(const Vec3& direction);
+/// angles in radians, turned about y, then x, then z
 void rotateSun(const Vec3& euler);
 /// the sun's static shadows (everything not dynamic, billboards included,
 /// turned to the sun and cut out by their alpha) baked once over these world
@@ -433,6 +436,7 @@ void rebakeSunShadow(void);
 /// (the last is how far the live shadows reach); all 0: worked out by the
 /// engine from its shadow distance
 void setSunCascadeSplits(float split0, float split1, float split2, float split3);
+/// in radians
 Vec3 sunAngles(void);
 /// the way the sun's light travels (unit; zero when there is no sun)
 Vec3 sunDirection(void);
@@ -541,7 +545,8 @@ void setMaterialColor(int material, const Vec4& color);
 namespace gdk {
 /// Small math helpers on plain floats.
 namespace math {
-/// multiply degrees by DEG_TO_RAD for radians, radians by RAD_TO_DEG for degrees
+/// Angles are in radians, here and everywhere in the GDK. Multiply degrees by
+/// DEG_TO_RAD for radians, radians by RAD_TO_DEG for degrees.
 constexpr float DEG_TO_RAD = 3.14159265358979f / 180.0f;
 constexpr float RAD_TO_DEG = 180.0f / 3.14159265358979f;
 float sin(float angle);
@@ -554,6 +559,7 @@ float aTanFull(float x, float y);
 float sqrt(float value);
 float abs(float value);
 int rnd(int lo, int hi);
+/// the angle brought into 0..2 pi
 float wrapValue(float angle);
 float newXValue(float angle, float radius, float center);
 float newYValue(float angle, float radius, float center);
@@ -648,7 +654,7 @@ int objectIsDynamic(int object);
 void setObjectDynamic(int object);
 void setObjectStatic(int object);
 void moveObject(int object, float dist);
-/// angles are in degrees
+/// angles are in radians
 void xRotateObject(int object, float angle);
 void yRotateObject(int object, float angle);
 void zRotateObject(int object, float angle);
@@ -678,7 +684,8 @@ int getObjectPath(int object, char* buffer, int bufferSize);
 void setObjectParent(int child, int parent);
 void setObjectHighlight(int object, int style);
 /// The position is set from the parent and read in the world; the angles
-/// (degrees) and the scale are from the parent both ways.
+/// (radians, turned about y, then x, then z) and the scale are from the parent
+/// both ways.
 void positionObject(int object, const Vec3& pos);
 Vec3 objectPosition(int object);
 void rotateObject(int object, const Vec3& euler);
@@ -745,8 +752,8 @@ namespace nav {
 void createNavMesh(int object);
 void deleteNavMesh(int object);
 int navMeshExist(int object);
-/// 30 at first
-void setNavMeshMaxSlope(int object, float degrees);
+/// the steepest ground it walks on, in radians; 30 degrees at first
+void setNavMeshMaxSlope(int object, float angle);
 float navMeshMaxSlope(int object);
 /// of who walks on it, 0 at first
 void setNavMeshRadius(int object, float radius);
@@ -872,6 +879,42 @@ const char* shaderCodeName(int code);
 } // namespace gdk
 
 namespace gdk {
+/// Sounds and music from ogg and mp3 files, mixed and played on the default
+/// audio device. The device opens when the first sound plays.
+namespace sound {
+/// Plays a sound file: ogg or mp3, its path as given or under the data folder.
+/// `volume` 0..1; `loop` 1: it starts over at its end until stopped.
+/// The sound's handle, or 0 when it can't play (no file, not ogg or mp3, all
+/// channels busy, no audio device).
+int playSound(const char* file, float volume = 1.0f, int loop = 0);
+/// The same for music: it has its own master volume.
+int playMusic(const char* file, float volume = 1.0f, int loop = 1);
+/// Stops it at once, or fading out over `fadeSeconds`.
+void stopSound(int sound, float fadeSeconds = 0.0f);
+void stopAllSounds(void);
+/// Its volume, 0..1: at once, or fading to it over `seconds`.
+void setSoundVolume(int sound, float volume, float seconds = 0.0f);
+float soundVolume(int sound);
+/// Above 1 faster and higher, below 1 slower and lower (0..4).
+void setSoundPitch(int sound, float pitch);
+/// 1: holds it where it is; 0: it goes on from there.
+void pauseSound(int sound, int paused);
+/// 1 while it plays, paused too; 0 once it ended or was stopped.
+int isSoundPlaying(int sound);
+/// The master volumes, 0..1: of all sounds, and of all music.
+void setMasterSoundVolume(float volume);
+void setMasterMusicVolume(float volume);
+float masterSoundVolume(void);
+float masterMusicVolume(void);
+/// How many sounds play at once now, and at most.
+int soundChannelsInUse(void);
+int soundChannelsMax(void);
+/// 1 once the audio device is open.
+int hasSoundDevice(void);
+} // namespace sound
+} // namespace gdk
+
+namespace gdk {
 namespace spline {
 constexpr int SPLINE_CATMULL = 0;
 constexpr int SPLINE_BSPLINE = 1;
@@ -920,8 +963,7 @@ int findTexture(const char* name);
 int loadTexture(const char* filename);
 int createTextureFromPixels(const char* name, int width, int height, int channels, const unsigned char* pixels);
 int createTextureFromM3d(int mesh, int m3dTextureIndex);
-/// Deleting a texture renumbers the store: bind textures to materials again
-/// after deleting one.
+/// Deleting a texture leaves the other textures their handles.
 void deleteTexture(int texture);
 /// new pixels for a texture made by createTextureFromPixels, same size and
 /// channels (no store change, so materials keep it); 0 if the size differs
@@ -1188,6 +1230,7 @@ int mouseWheelX(void);
 int mouseWheelY(void);
 } // namespace input
 } // namespace gdk
+
 #endif
 
 #endif

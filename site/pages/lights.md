@@ -17,7 +17,7 @@ Scene lights use their own handle table (separate from object IDs). The **sun** 
 | `void gdk::light::setLightCastShadows(int light, int castShadows)` | Toggle shadow casting. |
 | `void gdk::light::setLightIntensity(int light, float intensity)` | Light intensity. |
 | `void gdk::light::setLightRange(int light, float range)` | Attenuation range (omni/spot). |
-| `void gdk::light::setLightSpotAngle(int light, float angle)` | Spot cone angle (degrees). |
+| `void gdk::light::setLightSpotAngle(int light, float angle)` | Spot cone angle (radians). |
 | `void gdk::light::setLightArea(int light, int areaId)` | Restrict light to visibility room ID (`0` = everywhere): it shines only while the camera can see into that room. See [Visibility rooms and portals](visibility-rooms-and-portals.md), and [Rooms](og-file-format.md#rooms) for lights and rooms in an object graph file. |
 | `void gdk::light::setLightColor(int light, const gdk::Vec3& color)` | RGB color. |
 | `void gdk::light::positionLight(int light, const gdk::Vec3& pos)` | Set light world position. |
@@ -46,7 +46,7 @@ Works on any object with a `light_ctl` — GDK lights **or** lights of an object
 | `void gdk::light::setObjectLightColor(int object, const gdk::Vec3& color)` | RGB color. |
 | `void gdk::light::setObjectLightIntensity(int object, float intensity)` | Intensity. |
 | `void gdk::light::setObjectLightRange(int object, float range)` | Attenuation range. |
-| `void gdk::light::setObjectLightSpotAngle(int object, float angle)` | Spot cone (degrees). |
+| `void gdk::light::setObjectLightSpotAngle(int object, float angle)` | Spot cone (radians). |
 | `void gdk::light::setObjectLightArea(int object, int areaId)` | Visibility room id (`0` = everywhere). |
 | `void gdk::light::pointObjectLight(int object, const gdk::Vec3& target)` | Orient toward world point. |
 
@@ -76,5 +76,5 @@ One sun per scene. Created automatically on first GDK runtime init; use `gdk::li
 | `void gdk::light::setSunIntensity(float intensity)` | Sun intensity. |
 | `void gdk::light::setSunColor(const gdk::Vec3& color)` | RGB color. |
 | `void gdk::light::pointSun(const gdk::Vec3& target)` | Orient sun direction toward a world point. |
-| `void gdk::light::rotateSun(const gdk::Vec3& euler)` | Set sun rotation (degrees, XYZ). |
-| `gdk::Vec3 gdk::light::sunAngles(void)` | Get sun rotation (degrees, XYZ). |
+| `void gdk::light::rotateSun(const gdk::Vec3& euler)` | Set sun rotation (radians, XYZ). |
+| `gdk::Vec3 gdk::light::sunAngles(void)` | Get sun rotation (radians, XYZ). |

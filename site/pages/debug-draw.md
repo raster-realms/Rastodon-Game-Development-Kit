@@ -49,7 +49,7 @@ Most shapes are placed with a `gdk::Basis`: the shape is drawn at its position, 
 | `void gdk::debug::drawSphereAt(const gdk::Vec3& pos, float radius, int segments, float size, int xray, const gdk::Vec4& color)` | The same, at a position. |
 | `void gdk::debug::drawCone(const gdk::Basis& bas, float radius, float height, int segments, float size, int xray, const gdk::Vec4& color)` | A cone: its round base around `bas`, flat in its X and Y, its tip `height` up its Z. |
 | `void gdk::debug::drawCylinder(const gdk::Basis& bas, float radius, float height, int segments, float size, int xray, const gdk::Vec4& color)` | A cylinder: its bottom around `bas`, flat in its X and Y, `height` up its Z. |
-| `void gdk::debug::drawFrustrum(const gdk::Basis& bas, float fovDeg, float znear, float zfar, float size, int xray, const gdk::Vec4& color)` | What a camera at `bas` sees: from `znear` to `zfar` ahead of it, `fovDeg` degrees wide and high. |
+| `void gdk::debug::drawFrustrum(const gdk::Basis& bas, float fov, float znear, float zfar, float size, int xray, const gdk::Vec4& color)` | What a camera at `bas` sees: from `znear` to `zfar` ahead of it, `fov` radians wide and high. |
 | `void gdk::debug::drawOrthoFrustrum(const gdk::Basis& bas, float halfWidth, float halfHeight, float znear, float zfar, float size, int xray, const gdk::Vec4& color)` | The same for a camera without perspective: a box `halfWidth` and `halfHeight` from its middle. |
 
 ## Line flags

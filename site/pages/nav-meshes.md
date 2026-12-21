@@ -9,7 +9,7 @@ One can walk from a triangle to the next only over an edge that they share.
 | `void gdk::nav::createNavMesh(int object)` | The object's mesh can be walked on. |
 | `void gdk::nav::deleteNavMesh(int object)` | Remove it. |
 | `int gdk::nav::navMeshExist(int object)` | 1 if the object has one. |
-| `void gdk::nav::setNavMeshMaxSlope(int object, float degrees)` | Steeper triangles are walls. 30 at first. |
+| `void gdk::nav::setNavMeshMaxSlope(int object, float angle)` | Steeper triangles are walls, in radians. 30 degrees at first. |
 | `void gdk::nav::setNavMeshRadius(int object, float radius)` | Corners are passed at this distance, narrower gaps are closed. 0 at first. |
 | `void gdk::nav::rebuildNavMesh(int object)` | Call it after the mesh itself was changed. |
 | `int gdk::nav::closestNavPoint(int object, const gdk::Vec3& point, float distance, gdk::Vec3& found)` | The closest place to walk on, no further than `distance`. 0: there is none. |

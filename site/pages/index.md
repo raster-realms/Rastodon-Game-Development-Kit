@@ -42,4 +42,4 @@ The GDK is a layer of plain functions over the Rastodon engine. A game includes 
 **Namespaces:** Use the namespaced wrappers (for example `gdk::runGDK`, `gdk::assets::loadAssetsFile`, `gdk::object::createObject`, `gdk::mesh::loadMesh`). Core lifecycle, sync, input, camera, and scene-flow APIs live directly in `gdk::`; other modules use nested namespaces (`gdk::object::`, `gdk::mesh::`, …).
 
 
-Angles are in **degrees** unless noted otherwise. Object, mesh, material, and shader handles are positive integers; `0` means invalid / not found.
+Angles are in **radians**. Object, mesh, material, and shader handles are positive integers; `0` means invalid / not found.

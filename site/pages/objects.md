@@ -23,14 +23,14 @@ Object IDs are chosen by the user (e.g. `1`, `2`, …).
 |----------|-------------|
 | `void gdk::object::positionObject(int object, const gdk::Vec3& pos)` | Set world position. |
 | `gdk::Vec3 gdk::object::objectPosition(int object)` | Get world position. |
-| `void gdk::object::rotateObject(int object, const gdk::Vec3& euler)` | Set rotation from Euler XYZ (degrees). |
-| `gdk::Vec3 gdk::object::objectAngles(int object)` | Get Euler XYZ angles (degrees). |
+| `void gdk::object::rotateObject(int object, const gdk::Vec3& euler)` | Set rotation from Euler XYZ (radians). |
+| `gdk::Vec3 gdk::object::objectAngles(int object)` | Get Euler XYZ angles (radians). |
 | `void gdk::object::scaleObject(int object, const gdk::Vec3& scale)` | Set non-uniform scale. |
 | `gdk::Vec3 gdk::object::objectScale(int object)` | Get scale vector. |
 | `void gdk::object::setObjectQuaternion(int object, const gdk::Quat& q)` | Set rotation quaternion. |
 | `gdk::Quat gdk::object::objectQuaternion(int object)` | Get rotation quaternion. |
 | `void gdk::object::setObjectParent(int child, int parent)` | Reparent under `parent` (`0` = scene root). |
 | `void gdk::object::moveObject(int object, float dist)` | Move along local forward axis. |
-| `void gdk::object::xRotateObject(int object, float angle)` | Increment X euler angle (degrees). |
+| `void gdk::object::xRotateObject(int object, float angle)` | Increment X euler angle (radians). |
 | `void gdk::object::yRotateObject(int object, float angle)` | Increment Y euler angle. |
 | `void gdk::object::zRotateObject(int object, float angle)` | Increment Z euler angle. |
