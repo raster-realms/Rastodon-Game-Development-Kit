@@ -70,7 +70,7 @@ gdk::material::loadMaterial(const char* name)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.materials[material] = *matObj;
+  rs.materials.set(material, *matObj);
   rs.material_owned[material] = false;
   return material;
 }
@@ -99,7 +99,7 @@ gdk::material::createMaterial(const char* name)
   set_draw_order(mat, false, 0.0f); // (now that it has its number)
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.materials[material] = mat;
+  rs.materials.set(material, mat);
   rs.material_owned[material] = true;
   return material;
 }
@@ -118,9 +118,9 @@ gdk::material::deleteMaterial(int material)
         mat->storeref != NULL) {
       game_instance->assets->remove_material(mat->name);
     }
-    mSAFE_DELETE(rs.materials[material]);
+    mSAFE_DELETE(mat);
   }
-  rs.materials[material] = NULL;
+  rs.materials.set(material, NULL);
   rs.material_owned[material] = false;
 }
 
@@ -134,35 +134,15 @@ int
 gdk::material::materialCount(void)
 {
   gdk_rt::ensure_runtime();
-  int count = 0;
-  const gdk_rt::runtime_state& rs = gdk_rt::state();
-  for (int i = 1; i < gdk_rt::MAX_GDK_MATERIALS; ++i) {
-    if (rs.materials[i] != NULL) {
-      ++count;
-    }
-  }
-  return count;
+  return gdk_rt::state().materials.count();
 }
 
 int
 gdk::material::materialAt(int index)
 {
-  if (index < 0) {
-    return 0;
-  }
   gdk_rt::ensure_runtime();
   const gdk_rt::runtime_state& rs = gdk_rt::state();
-  int n = 0;
-  for (int i = 1; i < gdk_rt::MAX_GDK_MATERIALS; ++i) {
-    if (rs.materials[i] == NULL) {
-      continue;
-    }
-    if (n == index) {
-      return i;
-    }
-    ++n;
-  }
-  return 0;
+  return index >= 0 && index < rs.materials.count() ? rs.materials.at(index) : 0;
 }
 
 const char*

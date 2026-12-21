@@ -13,9 +13,8 @@ scene_in_slot(const runtime_state& rs, ::scene::scene* scene)
   if (scene == NULL) {
     return false;
   }
-  for (int handle = 1; handle < MAX_GDK_SCENE_HANDLES; ++handle) {
-    if (rs.scene_slots[handle].used &&
-        rs.scene_slots[handle].scene == scene) {
+  for (int i = 0; i < rs.scene_pool.count(); ++i) {
+    if (rs.scene_slots[rs.scene_pool.at(i)].scene == scene) {
       return true;
     }
   }
@@ -33,6 +32,7 @@ auto_slot_runtime_scene(runtime_state& rs)
     return;
   }
   rs.scene_slots[handle].used = true;
+  rs.scene_pool.take(handle);
   rs.scene_slots[handle].scene = rs.scene;
 }
 
@@ -46,11 +46,8 @@ detach_runtime_from_scene(runtime_state& rs, ::scene::scene* scene)
   destroy_sun();
 
   if (rs.scene == scene) {
-    for (int objectId = 1; objectId < MAX_GDK_OBJECTS; ++objectId) {
-      ::data::game_object* obj = rs.objects[objectId];
-      if (obj != NULL) {
-        scene->remove_game_object(obj);
-      }
+    for (int i = 0; i < rs.objects.count(); ++i) {
+      scene->remove_game_object(rs.objects[rs.objects.at(i)]);
     }
     if (::scene::scene::active_scene == scene) {
       game_instance->scene_unload();
@@ -64,13 +61,7 @@ detach_runtime_from_scene(runtime_state& rs, ::scene::scene* scene)
 int
 alloc_scene_handle()
 {
-  runtime_state& rs = state();
-  for (int handle = 1; handle < MAX_GDK_SCENE_HANDLES; ++handle) {
-    if (!rs.scene_slots[handle].used) {
-      return handle;
-    }
-  }
-  return 0;
+  return state().scene_pool.free_handle();
 }
 
 ::scene::scene*
@@ -93,6 +84,7 @@ clear_scene_slot(int handle)
     return;
   }
   state().scene_slots[handle].used = false;
+  state().scene_pool.release(handle);
   state().scene_slots[handle].scene = NULL;
 }
 
@@ -133,10 +125,8 @@ void
 release_all_scene_slots()
 {
   runtime_state& rs = state();
-  for (int handle = 1; handle < MAX_GDK_SCENE_HANDLES; ++handle) {
-    if (!rs.scene_slots[handle].used) {
-      continue;
-    }
+  while (rs.scene_pool.count() > 0) {
+    const int handle = rs.scene_pool.at(rs.scene_pool.count() - 1);
     ::scene::scene* scene = rs.scene_slots[handle].scene;
     if (scene != NULL) {
       if (rs.scene == scene) {
@@ -167,6 +157,7 @@ gdk::scenes::appendScene(void)
   ::scene::scene* scene = new ::scene::scene("__gdk_scene");
   gdk_rt::runtime_state& rs = gdk_rt::state();
   rs.scene_slots[handle].used = true;
+  rs.scene_pool.take(handle);
   rs.scene_slots[handle].scene = scene;
   gdk_rt::activate_scene(scene);
   return handle;

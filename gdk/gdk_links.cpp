@@ -35,6 +35,7 @@ gdk::link::createLink(int objectA, int objectB, const char* tag, int dir)
   });
 
   gdk_rt::state().link_slots[handle].used = true;
+  gdk_rt::state().link_pool.take(handle);
   gdk_rt::state().link_slots[handle].link = link;
   return handle;
 }

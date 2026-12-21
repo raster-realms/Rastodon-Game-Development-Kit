@@ -3,6 +3,8 @@
 
 #include "./gdk_engine.h"
 
+#include <unordered_map>
+
 namespace data {
 class og_definition;
 class og_reader;
@@ -62,6 +64,181 @@ struct link_slot
   data::object_link* link;
 };
 
+// Which handles of a kind are in use, and which are free, kept so that nothing
+// has to be searched. A handle is its place and never moves. The handles in
+// use are kept packed in a list (a freed one's entry gets the last one's), to
+// count them and walk them; the freed ones are kept on a stack, to hand one out
+// again. Handles are handed out from 1 up, and the og objects' from the last
+// one down (away from the numbers a game picks); each kind goes back to its
+// own stack when freed.
+template <int N>
+class handle_pool
+{
+public:
+  // all free (walks only the handles in use and on the stacks)
+  void reset()
+  {
+    for (int i = 0; i < m_count; ++i) {
+      m_pos[m_live[i]] = 0;
+    }
+    m_count = 0;
+    for (int i = 0; i < m_free_count; ++i) {
+      m_on_stack[m_free[i]] = false;
+    }
+    m_free_count = 0;
+    for (int i = 0; i < m_top_free_count; ++i) {
+      m_on_stack[m_top_free[i]] = false;
+    }
+    m_top_free_count = 0;
+    m_next = 1;
+    m_next_top = N - 1;
+  }
+
+  bool used(int handle) const { return handle > 0 && handle < N && m_pos[handle] != 0; }
+  // how many are in use, and the index-th of them (0 .. count - 1; the order
+  // changes when one is freed)
+  int count() const { return m_count; }
+  int at(int index) const { return m_live[index]; }
+
+  void take(int handle)
+  {
+    if (handle <= 0 || handle >= N || m_pos[handle] != 0) {
+      return;
+    }
+    m_live[m_count] = handle;
+    m_pos[handle] = ++m_count; // (its index + 1; 0: free)
+  }
+
+  void release(int handle)
+  {
+    if (!used(handle)) {
+      return;
+    }
+    const int index = m_pos[handle] - 1;
+    const int last = m_live[--m_count];
+    m_live[index] = last;
+    m_pos[last] = index + 1;
+    m_pos[handle] = 0;
+    if (!m_on_stack[handle]) {
+      m_on_stack[handle] = true;
+      if (handle > m_next_top) {
+        m_top_free[m_top_free_count++] = handle;
+      } else {
+        m_free[m_free_count++] = handle;
+      }
+    }
+  }
+
+  // a free handle, not taken yet (0: none). A handle a game took itself may
+  // still be on a stack or at a counter: it is passed by then.
+  int free_handle()
+  {
+    while (m_free_count > 0) {
+      const int handle = m_free[m_free_count - 1];
+      if (m_pos[handle] == 0) {
+        return handle;
+      }
+      m_on_stack[handle] = false;
+      --m_free_count;
+    }
+    while (m_next < N && m_pos[m_next] != 0) {
+      ++m_next;
+    }
+    return m_next < N ? m_next : free_handle_from_top_stack();
+  }
+
+  int free_handle_from_top()
+  {
+    const int handle = free_handle_from_top_stack();
+    if (handle > 0) {
+      return handle;
+    }
+    while (m_next_top > 0 && m_pos[m_next_top] != 0) {
+      --m_next_top;
+    }
+    return m_next_top > 0 ? m_next_top : 0;
+  }
+
+private:
+  int free_handle_from_top_stack()
+  {
+    while (m_top_free_count > 0) {
+      const int handle = m_top_free[m_top_free_count - 1];
+      if (m_pos[handle] == 0) {
+        return handle;
+      }
+      m_on_stack[handle] = false;
+      --m_top_free_count;
+    }
+    return 0;
+  }
+
+  int m_pos[N]; // in m_live, + 1; 0: free
+  int m_live[N];
+  int m_count;
+  int m_free[N];
+  int m_free_count;
+  int m_top_free[N];
+  int m_top_free_count;
+  bool m_on_stack[N];
+  int m_next;     // from it up, no handle was handed out yet
+  int m_next_top; // from it down, the same for the og objects
+};
+
+// the engine's items of one kind of handle, by handle, with their pool and
+// a map back from the item to its handle; set() puts an item in its place,
+// or NULL to free it
+template <typename T, int N>
+class handle_table
+{
+public:
+  void reset()
+  {
+    for (int i = 0; i < m_pool.count(); ++i) {
+      m_items[m_pool.at(i)] = NULL;
+    }
+    m_pool.reset();
+    m_handles.clear();
+  }
+
+  T* operator[](int handle) const { return m_items[handle]; }
+
+  void set(int handle, T* item)
+  {
+    T* old = m_items[handle];
+    if (old != NULL) {
+      typename std::unordered_map<const T*, int>::iterator it = m_handles.find(old);
+      if (it != m_handles.end() && it->second == handle) {
+        m_handles.erase(it);
+      }
+    }
+    m_items[handle] = item;
+    if (item != NULL) {
+      m_pool.take(handle);
+      m_handles[item] = handle;
+    } else {
+      m_pool.release(handle);
+    }
+  }
+
+  // the item's handle; 0: it has none
+  int handle_of(const T* item) const
+  {
+    typename std::unordered_map<const T*, int>::const_iterator it = m_handles.find(item);
+    return it != m_handles.end() ? it->second : 0;
+  }
+
+  int count() const { return m_pool.count(); }
+  int at(int index) const { return m_pool.at(index); }
+  int free_handle() { return m_pool.free_handle(); }
+  int free_handle_from_top() { return m_pool.free_handle_from_top(); }
+
+private:
+  T* m_items[N];
+  handle_pool<N> m_pool;
+  std::unordered_map<const T*, int> m_handles;
+};
+
 struct runtime_state
 {
   bool runtime_ready;
@@ -70,31 +247,31 @@ struct runtime_state
   data::game_object* sun_host;
   ::scene::visual::material* default_material;
 
-  data::game_object* objects[MAX_GDK_OBJECTS];
+  handle_table<data::game_object, MAX_GDK_OBJECTS> objects;
   bool object_owned[MAX_GDK_OBJECTS];
   object_anim_state anim_states[MAX_GDK_OBJECTS];
 
-  ::scene::visual::mesh* meshes[MAX_GDK_MESHES];
+  handle_table<::scene::visual::mesh, MAX_GDK_MESHES> meshes;
   bool mesh_owned[MAX_GDK_MESHES];
   ::scene::armature_ctl* mesh_armatures[MAX_GDK_MESHES];
   structs::list<::scene::animation*> mesh_animations[MAX_GDK_MESHES];
   data::m3d_loader::mesh_metadata mesh_m3d_meta[MAX_GDK_MESHES];
   bool mesh_has_m3d_meta[MAX_GDK_MESHES];
 
-  ::scene::visual::material* materials[MAX_GDK_MATERIALS];
+  handle_table<::scene::visual::material, MAX_GDK_MATERIALS> materials;
   bool material_owned[MAX_GDK_MATERIALS];
 
-  gl::texture* textures[MAX_GDK_TEXTURES];
+  handle_table<gl::texture, MAX_GDK_TEXTURES> textures;
   bool texture_owned[MAX_GDK_TEXTURES];
   _size texture_store_ids[MAX_GDK_TEXTURES];
-  structs::string texture_keys[MAX_GDK_TEXTURES];
+  structs::string texture_keys[MAX_GDK_TEXTURES]; // (set with set_texture_key)
   data::asset<gl::texture>* texture_assets[MAX_GDK_TEXTURES];
 
-  gl::shader_code* shader_codes[MAX_GDK_SHADER_CODES];
-  gl::shader_program* shader_programs[MAX_GDK_SHADER_PROGRAMS];
-  gl::shader* shaders[MAX_GDK_SHADERS];
+  handle_table<gl::shader_code, MAX_GDK_SHADER_CODES> shader_codes;
+  handle_table<gl::shader_program, MAX_GDK_SHADER_PROGRAMS> shader_programs;
+  handle_table<gl::shader, MAX_GDK_SHADERS> shaders;
 
-  data::game_object* lights[MAX_GDK_LIGHTS];
+  handle_table<data::game_object, MAX_GDK_LIGHTS> lights;
 
   structs::list<_size> active_visibility_areas;
 
@@ -108,9 +285,19 @@ struct runtime_state
   og_slot og_slots[MAX_GDK_OG_HANDLES];
   ::data::og_reader* og_readers[MAX_GDK_OG_READERS];
   link_slot link_slots[MAX_GDK_LINK_HANDLES];
+
+  // (the slots' .used and these are set together)
+  handle_pool<MAX_GDK_SCENE_HANDLES> scene_pool;
+  handle_pool<MAX_GDK_OG_HANDLES> og_pool;
+  handle_pool<MAX_GDK_LINK_HANDLES> link_pool;
 };
 
 runtime_state& state();
+// a texture's name in the assets, kept so findTexture needn't search
+void set_texture_key(int textureId, const structs::string& key);
+int texture_by_key(const char* key);
+// the texture keys forgotten (all handles are freed)
+void clear_handle_maps();
 
 object_anim_state* anim_state_for(int objectId);
 object_anim_state* ensure_anim_state(int objectId);

@@ -65,7 +65,7 @@ gdk::shader::loadShaderCode(const char* key, const char* filepath, int shaderTyp
   if (handle == 0) {
     return 0;
   }
-  gdk_rt::state().shader_codes[handle] = (*codeRes)->get();
+  gdk_rt::state().shader_codes.set(handle, (*codeRes)->get());
   return handle;
 }
 
@@ -103,7 +103,7 @@ gdk::shader::createShaderProgram(const char* name, int vertCode, int fragCode)
   if (handle == 0) {
     return 0;
   }
-  gdk_rt::state().shader_programs[handle] = (*progRes)->get();
+  gdk_rt::state().shader_programs.set(handle, (*progRes)->get());
   return handle;
 }
 
@@ -152,7 +152,7 @@ gdk::shader::createShader(const char* name, int renderProgram, int shadowProgram
   if (handle == 0) {
     return 0;
   }
-  gdk_rt::state().shaders[handle] = (*shaderRes)->get();
+  gdk_rt::state().shaders.set(handle, (*shaderRes)->get());
   return handle;
 }
 
@@ -181,7 +181,7 @@ gdk::shader::loadShader(const char* name)
   if (handle == 0) {
     return 0;
   }
-  gdk_rt::state().shaders[handle] = (*shaderRes)->get();
+  gdk_rt::state().shaders.set(handle, (*shaderRes)->get());
   return handle;
 }
 
@@ -198,35 +198,15 @@ int
 gdk::shader::shaderCount(void)
 {
   gdk_rt::ensure_runtime();
-  int count = 0;
-  const gdk_rt::runtime_state& rs = gdk_rt::state();
-  for (int i = 1; i < gdk_rt::MAX_GDK_SHADERS; ++i) {
-    if (rs.shaders[i] != NULL) {
-      ++count;
-    }
-  }
-  return count;
+  return gdk_rt::state().shaders.count();
 }
 
 int
 gdk::shader::shaderAt(int index)
 {
-  if (index < 0) {
-    return 0;
-  }
   gdk_rt::ensure_runtime();
   const gdk_rt::runtime_state& rs = gdk_rt::state();
-  int n = 0;
-  for (int i = 1; i < gdk_rt::MAX_GDK_SHADERS; ++i) {
-    if (rs.shaders[i] == NULL) {
-      continue;
-    }
-    if (n == index) {
-      return i;
-    }
-    ++n;
-  }
-  return 0;
+  return index >= 0 && index < rs.shaders.count() ? rs.shaders.at(index) : 0;
 }
 
 const char*
@@ -246,35 +226,15 @@ int
 gdk::shader::shaderProgramCount(void)
 {
   gdk_rt::ensure_runtime();
-  int count = 0;
-  const gdk_rt::runtime_state& rs = gdk_rt::state();
-  for (int i = 1; i < gdk_rt::MAX_GDK_SHADER_PROGRAMS; ++i) {
-    if (rs.shader_programs[i] != NULL) {
-      ++count;
-    }
-  }
-  return count;
+  return gdk_rt::state().shader_programs.count();
 }
 
 int
 gdk::shader::shaderProgramAt(int index)
 {
-  if (index < 0) {
-    return 0;
-  }
   gdk_rt::ensure_runtime();
   const gdk_rt::runtime_state& rs = gdk_rt::state();
-  int n = 0;
-  for (int i = 1; i < gdk_rt::MAX_GDK_SHADER_PROGRAMS; ++i) {
-    if (rs.shader_programs[i] == NULL) {
-      continue;
-    }
-    if (n == index) {
-      return i;
-    }
-    ++n;
-  }
-  return 0;
+  return index >= 0 && index < rs.shader_programs.count() ? rs.shader_programs.at(index) : 0;
 }
 
 const char*
@@ -294,35 +254,15 @@ int
 gdk::shader::shaderCodeCount(void)
 {
   gdk_rt::ensure_runtime();
-  int count = 0;
-  const gdk_rt::runtime_state& rs = gdk_rt::state();
-  for (int i = 1; i < gdk_rt::MAX_GDK_SHADER_CODES; ++i) {
-    if (rs.shader_codes[i] != NULL) {
-      ++count;
-    }
-  }
-  return count;
+  return gdk_rt::state().shader_codes.count();
 }
 
 int
 gdk::shader::shaderCodeAt(int index)
 {
-  if (index < 0) {
-    return 0;
-  }
   gdk_rt::ensure_runtime();
   const gdk_rt::runtime_state& rs = gdk_rt::state();
-  int n = 0;
-  for (int i = 1; i < gdk_rt::MAX_GDK_SHADER_CODES; ++i) {
-    if (rs.shader_codes[i] == NULL) {
-      continue;
-    }
-    if (n == index) {
-      return i;
-    }
-    ++n;
-  }
-  return 0;
+  return index >= 0 && index < rs.shader_codes.count() ? rs.shader_codes.at(index) : 0;
 }
 
 const char*

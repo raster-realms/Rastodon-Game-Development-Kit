@@ -37,7 +37,7 @@ gdk::light::createLight(int lightType)
     return 0;
   }
 
-  gdk_rt::state().lights[lightHandle] = obj;
+  gdk_rt::state().lights.set(lightHandle, obj);
   return lightHandle;
 }
 

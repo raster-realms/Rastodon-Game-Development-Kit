@@ -33,10 +33,10 @@ register_texture_key(const ::structs::string& key)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.textures[handle] = tex;
+  rs.textures.set(handle, tex);
   rs.texture_owned[handle] = true;
   rs.texture_store_ids[handle] = storeIndex;
-  rs.texture_keys[handle] = key;
+  gdk_rt::set_texture_key(handle, key);
   rs.texture_assets[handle] = NULL;
   return handle;
 }
@@ -58,11 +58,9 @@ gdk::texture::findTexture(const char* name)
   }
 
   gdk_rt::ensure_runtime();
-  gdk_rt::runtime_state& rs = gdk_rt::state();
-  for (int i = 1; i < gdk_rt::MAX_GDK_TEXTURES; ++i) {
-    if (rs.textures[i] != NULL && rs.texture_keys[i] == name) {
-      return i;
-    }
+  const int found = gdk_rt::texture_by_key(name);
+  if (found > 0) {
+    return found;
   }
   if (game_instance == NULL || game_instance->assets == NULL) {
     return 0;
@@ -198,10 +196,10 @@ gdk::texture::deleteTexture(int texture)
     game_instance->assets->release_runtime_texture(rs.texture_keys[texture]);
   }
 
-  rs.textures[texture] = NULL;
+  rs.textures.set(texture, NULL);
   rs.texture_owned[texture] = false;
   rs.texture_store_ids[texture] = cNPOS;
-  rs.texture_keys[texture] = NULL_STR;
+  gdk_rt::set_texture_key(texture, NULL_STR);
   rs.texture_assets[texture] = NULL;
 
   // (the store's other textures stay at their places, so the rest of the
@@ -242,35 +240,15 @@ int
 gdk::texture::textureCount(void)
 {
   gdk_rt::ensure_runtime();
-  int count = 0;
-  const gdk_rt::runtime_state& rs = gdk_rt::state();
-  for (int i = 1; i < gdk_rt::MAX_GDK_TEXTURES; ++i) {
-    if (rs.textures[i] != NULL) {
-      ++count;
-    }
-  }
-  return count;
+  return gdk_rt::state().textures.count();
 }
 
 int
 gdk::texture::textureAt(int index)
 {
-  if (index < 0) {
-    return 0;
-  }
   gdk_rt::ensure_runtime();
   const gdk_rt::runtime_state& rs = gdk_rt::state();
-  int n = 0;
-  for (int i = 1; i < gdk_rt::MAX_GDK_TEXTURES; ++i) {
-    if (rs.textures[i] == NULL) {
-      continue;
-    }
-    if (n == index) {
-      return i;
-    }
-    ++n;
-  }
-  return 0;
+  return index >= 0 && index < rs.textures.count() ? rs.textures.at(index) : 0;
 }
 
 const char*

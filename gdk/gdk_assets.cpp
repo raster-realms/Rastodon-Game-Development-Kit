@@ -22,7 +22,7 @@ register_asset_mesh(::scene::visual::mesh* mesh)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.meshes[meshHandle] = mesh;
+  rs.meshes.set(meshHandle, mesh);
   rs.mesh_owned[meshHandle] = false;
   rs.mesh_armatures[meshHandle] = NULL;
   rs.mesh_animations[meshHandle].clear_size();
@@ -43,7 +43,7 @@ register_asset_material(::scene::visual::material* mat)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.materials[materialHandle] = mat;
+  rs.materials.set(materialHandle, mat);
   rs.material_owned[materialHandle] = false;
   return materialHandle;
 }
@@ -61,7 +61,7 @@ register_asset_shader(::gl::shader* shader)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.shaders[shaderHandle] = shader;
+  rs.shaders.set(shaderHandle, shader);
   return shaderHandle;
 }
 
@@ -78,10 +78,10 @@ register_asset_texture(::gl::texture* texture)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.textures[textureHandle] = texture;
+  rs.textures.set(textureHandle, texture);
   rs.texture_owned[textureHandle] = false;
   rs.texture_store_ids[textureHandle] = cNPOS;
-  rs.texture_keys[textureHandle] = NULL_STR;
+  gdk_rt::set_texture_key(textureHandle, NULL_STR);
   rs.texture_assets[textureHandle] = NULL;
   return textureHandle;
 }
@@ -177,18 +177,6 @@ stored(::structs::hashmap<::structs::string, ::data::stored_resource<T>*>& map, 
 }
 
 // the handle the GDK has for it already; 0: none yet
-template <typename T>
-static int
-handle_of(T* const* handles, int count, const T* thing)
-{
-  for (int i = 1; i < count; ++i) {
-    if (handles[i] == thing) {
-      return i;
-    }
-  }
-  return 0;
-}
-
 // what the store has by that name; NULL: nothing
 static void*
 find_stored(::data::memstore* store, int kind, const char* name)
@@ -238,33 +226,33 @@ gdk::assets::loadResource(int kind, const char* name)
   switch (kind) {
     case gdk::assets::STORE_MATERIAL: {
       ::scene::visual::material* mat = (::scene::visual::material*)thing;
-      const int known = handle_of(rs.materials, gdk_rt::MAX_GDK_MATERIALS, mat);
+      const int known = rs.materials.handle_of(mat);
       return known != 0 ? known : register_asset_material(mat);
     }
     case gdk::assets::STORE_SHADER: {
       ::gl::shader* shader = (::gl::shader*)thing;
-      const int known = handle_of(rs.shaders, gdk_rt::MAX_GDK_SHADERS, shader);
+      const int known = rs.shaders.handle_of(shader);
       return known != 0 ? known : register_asset_shader(shader);
     }
     case gdk::assets::STORE_SHADER_PROGRAM: {
       ::gl::shader_program* program = (::gl::shader_program*)thing;
-      int handle = handle_of(rs.shader_programs, gdk_rt::MAX_GDK_SHADER_PROGRAMS, program);
+      int handle = rs.shader_programs.handle_of(program);
       if (handle == 0 && (handle = gdk_rt::alloc_shader_program_handle()) != 0) {
-        rs.shader_programs[handle] = program;
+        rs.shader_programs.set(handle, program);
       }
       return handle;
     }
     case gdk::assets::STORE_SHADER_CODE: {
       ::gl::shader_code* code = (::gl::shader_code*)thing;
-      int handle = handle_of(rs.shader_codes, gdk_rt::MAX_GDK_SHADER_CODES, code);
+      int handle = rs.shader_codes.handle_of(code);
       if (handle == 0 && (handle = gdk_rt::alloc_shader_code_handle()) != 0) {
-        rs.shader_codes[handle] = code;
+        rs.shader_codes.set(handle, code);
       }
       return handle;
     }
     case gdk::assets::STORE_TEXTURE: {
       ::gl::texture* texture = (::gl::texture*)thing;
-      const int known = handle_of(rs.textures, gdk_rt::MAX_GDK_TEXTURES, texture);
+      const int known = rs.textures.handle_of(texture);
       return known != 0 ? known : register_asset_texture(texture);
     }
     case gdk::assets::STORE_MESH: {

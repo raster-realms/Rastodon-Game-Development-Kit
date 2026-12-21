@@ -30,7 +30,7 @@ These copy new pixels to a texture, keeping its handle, so the materials and the
 | `int gdk::texture::textureExist(int texture)` | `1` if the handle is a texture, `0` if not, or not any more. |
 | `const char* gdk::texture::textureName(int texture)` | The texture's name, `""` for a handle that isn't a texture. |
 | `int gdk::texture::textureCount(void)` | How many textures there are. It counts them each time it is called. |
-| `int gdk::texture::textureAt(int index)` | The handle of the texture at `index`, from `0` to `textureCount() - 1`, to go through them all. It counts up to `index` each time, so going through every texture this way is slow when there are many: do it in a tool or a menu, not every frame. |
+| `int gdk::texture::textureAt(int index)` | The handle of the texture at `index`, from `0` to `textureCount() - 1`, to go through them all. `index` is a position, not a handle: handles never change, but deleting one can move another to a different position. |
 
 ### Using a texture on a material
 

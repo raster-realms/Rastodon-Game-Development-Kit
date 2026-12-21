@@ -528,6 +528,8 @@ void setMaterialTranslucent(int material, int translucent);
 void setMaterialShadowCutout(int material, int cutout);
 void setMaterialPriority(int material, float priority);
 int materialCount(void);
+/// the handle at index: a position, 0 .. count - 1, not a handle; handles never
+/// change, but deleting one can move another to a different position
 int materialAt(int index);
 const char* materialName(int material);
 void setMaterialVec3(int material, const char* uniform, const Vec3& vec);
@@ -598,6 +600,8 @@ int loadMeshM3d(const char* filename);
 void deleteMesh(int mesh);
 int meshExist(int mesh);
 int meshCount(void);
+/// the handle at index: a position, 0 .. count - 1, not a handle; handles never
+/// change, but deleting one can move another to a different position
 int meshAt(int index);
 const char* meshName(int mesh);
 /// the mesh's own (unscaled) bounding box; 0 if it has no vertices
@@ -847,12 +851,18 @@ int createShader(const char* name, int renderProgram, int shadowProgram);
 int loadShader(const char* name);
 int shaderExist(int shader);
 int shaderCount(void);
+/// the handle at index: a position, 0 .. count - 1, not a handle; handles never
+/// change, but deleting one can move another to a different position
 int shaderAt(int index);
 const char* shaderName(int shader);
 int shaderProgramCount(void);
+/// the handle at index: a position, 0 .. count - 1, not a handle; handles never
+/// change, but deleting one can move another to a different position
 int shaderProgramAt(int index);
 const char* shaderProgramName(int program);
 int shaderCodeCount(void);
+/// the handle at index: a position, 0 .. count - 1, not a handle; handles never
+/// change, but deleting one can move another to a different position
 int shaderCodeAt(int index);
 const char* shaderCodeName(int code);
 } // namespace shader
@@ -899,6 +909,8 @@ namespace gdk {
 /// Textures and pictures.
 namespace texture {
 int textureCount(void);
+/// the handle at index: a position, 0 .. count - 1, not a handle; handles never
+/// change, but deleting one can move another to a different position
 int textureAt(int index);
 const char* textureName(int texture);
 int findTexture(const char* name);

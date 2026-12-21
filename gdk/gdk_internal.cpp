@@ -20,6 +20,7 @@
 #include <engine/scene/visual/core/drawable_instance.h>
 
 #include <math.h>
+#include <string>
 #include <unordered_map>
 
 namespace gdk_rt {
@@ -90,78 +91,43 @@ material_for(int materialId)
 int
 alloc_mesh_handle()
 {
-  for (int meshId = 1; meshId < MAX_GDK_MESHES; ++meshId) {
-    if (g_state.meshes[meshId] == NULL) {
-      return meshId;
-    }
-  }
-  return 0;
+  return g_state.meshes.free_handle();
 }
 
 int
 alloc_material_handle()
 {
-  for (int materialId = 1; materialId < MAX_GDK_MATERIALS; ++materialId) {
-    if (g_state.materials[materialId] == NULL) {
-      return materialId;
-    }
-  }
-  return 0;
+  return g_state.materials.free_handle();
 }
 
 int
 alloc_shader_code_handle()
 {
-  for (int i = 1; i < MAX_GDK_SHADER_CODES; ++i) {
-    if (g_state.shader_codes[i] == NULL) {
-      return i;
-    }
-  }
-  return 0;
+  return g_state.shader_codes.free_handle();
 }
 
 int
 alloc_shader_program_handle()
 {
-  for (int i = 1; i < MAX_GDK_SHADER_PROGRAMS; ++i) {
-    if (g_state.shader_programs[i] == NULL) {
-      return i;
-    }
-  }
-  return 0;
+  return g_state.shader_programs.free_handle();
 }
 
 int
 alloc_shader_handle()
 {
-  for (int i = 1; i < MAX_GDK_SHADERS; ++i) {
-    if (g_state.shaders[i] == NULL) {
-      return i;
-    }
-  }
-  return 0;
+  return g_state.shaders.free_handle();
 }
 
 int
 alloc_texture_handle()
 {
-  for (int i = 1; i < MAX_GDK_TEXTURES; ++i) {
-    if (g_state.textures[i] == NULL) {
-      return i;
-    }
-  }
-  return 0;
+  return g_state.textures.free_handle();
 }
 
 int
 alloc_light_handle()
 {
-  for (int lightId = 1; lightId < MAX_GDK_LIGHTS; ++lightId) {
-    if (g_state.lights[lightId] == NULL) {
-      return lightId;
-    }
-  }
-  return 0;
+  return g_state.lights.free_handle();
 }
 
 ::gl::texture*
@@ -208,8 +174,8 @@ mesh_in_use(::scene::visual::mesh* mesh)
   if (mesh == NULL) {
     return false;
   }
-  for (int objectId = 1; objectId < MAX_GDK_OBJECTS; ++objectId) {
-    ::scene::visual::mesh_instance* minst = mesh_instance_for(objectId);
+  for (int i = 0; i < g_state.objects.count(); ++i) {
+    ::scene::visual::mesh_instance* minst = mesh_instance_for(g_state.objects.at(i));
     if (minst != NULL && minst->get_mesh() == mesh) {
       return true;
     }
@@ -255,15 +221,7 @@ anim_state_for(int objectId)
 int
 mesh_handle_of(::scene::visual::mesh* mesh)
 {
-  if (mesh == NULL) {
-    return 0;
-  }
-  for (int i = 1; i < MAX_GDK_MESHES; ++i) {
-    if (g_state.meshes[i] == mesh) {
-      return i;
-    }
-  }
-  return 0;
+  return mesh != NULL ? g_state.meshes.handle_of(mesh) : 0;
 }
 
 int
@@ -836,7 +794,7 @@ forget_og_objects(::data::og_instance* inst)
     if (objectId <= 0) {
       continue;
     }
-    g_state.objects[objectId] = NULL;
+    g_state.objects.set(objectId, NULL);
     g_state.object_owned[objectId] = false;
     g_state.anim_states[objectId] = object_anim_state();
     g_state.object_collision_flags[objectId] = false;
@@ -845,8 +803,8 @@ forget_og_objects(::data::og_instance* inst)
     return;
   }
   // the paths of other objects' followers
-  for (int i = 1; i < MAX_GDK_OBJECTS; ++i) {
-    ::data::game_object* obj = g_state.objects[i];
+  for (int i = 0; i < g_state.objects.count(); ++i) {
+    ::data::game_object* obj = g_state.objects[g_state.objects.at(i)];
     ::geom::spline::path_follower* follower =
       obj != NULL ? obj->path_follower().ref() : NULL;
     if (follower != NULL && follower->path_id.graph == inst) {
@@ -902,7 +860,8 @@ object_world_transform(int objectId)
 void
 update_animations(float dt)
 {
-  for (int objectId = 1; objectId < MAX_GDK_OBJECTS; ++objectId) {
+  for (int i = 0; i < g_state.objects.count(); ++i) {
+    const int objectId = g_state.objects.at(i);
     object_anim_state& anim = g_state.anim_states[objectId];
     if (!anim.used || !anim.playing) {
       continue;
@@ -977,9 +936,10 @@ destroy_object_slot(int objectId)
   }
   if (obj != NULL && obj->light_ctl().ref() != NULL && !owned) {
     // a light deleted as an object: its light handle goes too
-    for (int lightId = 1; lightId < MAX_GDK_LIGHTS; ++lightId) {
+    for (int i = g_state.lights.count() - 1; i >= 0; --i) {
+      const int lightId = g_state.lights.at(i);
       if (g_state.lights[lightId] == obj) {
-        g_state.lights[lightId] = NULL;
+        g_state.lights.set(lightId, NULL);
         owned = true;
       }
     }
@@ -994,7 +954,7 @@ destroy_object_slot(int objectId)
     g_state.scene->remove_game_object(obj);
   }
 
-  g_state.objects[objectId] = NULL;
+  g_state.objects.set(objectId, NULL);
   g_state.object_owned[objectId] = false;
   g_state.anim_states[objectId] = object_anim_state();
   clear_og_slots_for_object(objectId);
@@ -1014,12 +974,12 @@ transfer_object_slot(int fromId, int toId)
     return false;
   }
 
-  g_state.objects[toId] = g_state.objects[fromId];
+  g_state.objects.set(toId, g_state.objects[fromId]);
   g_state.object_owned[toId] = g_state.object_owned[fromId];
   g_state.anim_states[toId] = g_state.anim_states[fromId];
   g_state.object_collision_flags[toId] = g_state.object_collision_flags[fromId];
 
-  g_state.objects[fromId] = NULL;
+  g_state.objects.set(fromId, NULL);
   g_state.object_owned[fromId] = false;
   g_state.anim_states[fromId] = object_anim_state();
   g_state.object_collision_flags[fromId] = false;
@@ -1064,7 +1024,7 @@ destroy_light_slot(int lightId)
   }
 
   ::data::game_object* obj = g_state.lights[lightId];
-  g_state.lights[lightId] = NULL;
+  g_state.lights.set(lightId, NULL);
   destroy_light_object(obj);
 }
 
@@ -1110,7 +1070,7 @@ spawn_mesh_object(int objectId,
     g_state.scene->root_object()->add_child_node(obj);
   });
 
-  g_state.objects[objectId] = obj;
+  g_state.objects.set(objectId, obj);
   g_state.object_owned[objectId] = true;
 
   object_anim_state anim = {};
@@ -1137,15 +1097,13 @@ shutdown_runtime()
   destroy_sun();
 
   if (g_state.scene != NULL && game_instance != NULL) {
-    for (int objectId = 1; objectId < MAX_GDK_OBJECTS; ++objectId) {
+    for (int i = g_state.objects.count() - 1; i >= 0; --i) {
+      const int objectId = g_state.objects.at(i);
       ::data::game_object* obj = g_state.objects[objectId];
-      if (obj == NULL) {
-        continue;
-      }
       g_state.scene->remove_game_object(obj);
       if (g_state.object_owned[objectId]) {
         mSAFE_DELETE(obj);
-        g_state.objects[objectId] = NULL;
+        g_state.objects.set(objectId, NULL);
         g_state.object_owned[objectId] = false;
         g_state.anim_states[objectId] = object_anim_state();
       }
@@ -1154,8 +1112,9 @@ shutdown_runtime()
     game_instance->scene_unload();
   }
 
-  for (int meshId = 1; meshId < MAX_GDK_MESHES; ++meshId) {
-    if (g_state.mesh_owned[meshId] && g_state.meshes[meshId] != NULL) {
+  while (g_state.meshes.count() > 0) {
+    const int meshId = g_state.meshes.at(g_state.meshes.count() - 1);
+    if (g_state.mesh_owned[meshId]) {
       if (g_state.mesh_armatures[meshId] != NULL) {
         g_state.meshes[meshId]->set_armature_ctl(NULL);
         mSAFE_DELETE(g_state.mesh_armatures[meshId]);
@@ -1164,9 +1123,10 @@ shutdown_runtime()
         mSAFE_DELETE(g_state.mesh_animations[meshId][ai]);
       }
       g_state.mesh_animations[meshId].clear_size();
-      mSAFE_DELETE(g_state.meshes[meshId]);
+      ::scene::visual::mesh* mesh = g_state.meshes[meshId];
+      mSAFE_DELETE(mesh);
     }
-    g_state.meshes[meshId] = NULL;
+    g_state.meshes.set(meshId, NULL);
     g_state.mesh_owned[meshId] = false;
     g_state.mesh_armatures[meshId] = NULL;
     if (g_state.mesh_has_m3d_meta[meshId]) {
@@ -1175,8 +1135,9 @@ shutdown_runtime()
     }
   }
 
-  for (int textureId = 1; textureId < MAX_GDK_TEXTURES; ++textureId) {
-    if (g_state.textures[textureId] != NULL) {
+  while (g_state.textures.count() > 0) {
+    const int textureId = g_state.textures.at(g_state.textures.count() - 1);
+    {
       if (game_instance != NULL && game_instance->assets != NULL &&
           g_state.texture_keys[textureId] != NULL_STR) {
         game_instance->assets->release_runtime_texture(
@@ -1184,23 +1145,22 @@ shutdown_runtime()
       } else if (g_state.texture_assets[textureId] != NULL) {
         mSAFE_DELETE(g_state.texture_assets[textureId]);
       } else if (g_state.texture_owned[textureId]) {
-        mSAFE_DELETE(g_state.textures[textureId]);
+        ::gl::texture* tex = g_state.textures[textureId];
+        mSAFE_DELETE(tex);
       }
     }
-    g_state.textures[textureId] = NULL;
+    g_state.textures.set(textureId, NULL);
     g_state.texture_owned[textureId] = false;
     g_state.texture_store_ids[textureId] = cNPOS;
-    g_state.texture_keys[textureId] = NULL_STR;
+    set_texture_key(textureId, NULL_STR);
     g_state.texture_assets[textureId] = NULL;
   }
 
-  for (int lightId = 1; lightId < MAX_GDK_LIGHTS; ++lightId) {
-    g_state.lights[lightId] = NULL;
-  }
+  g_state.lights.reset();
 
-  for (int materialId = 1; materialId < MAX_GDK_MATERIALS; ++materialId) {
-    if (g_state.material_owned[materialId] &&
-        g_state.materials[materialId] != NULL) {
+  while (g_state.materials.count() > 0) {
+    const int materialId = g_state.materials.at(g_state.materials.count() - 1);
+    if (g_state.material_owned[materialId]) {
       ::scene::visual::material* mat = g_state.materials[materialId];
       if (game_instance != NULL && game_instance->assets != NULL &&
           mat->storeref != NULL) {
@@ -1208,12 +1168,13 @@ shutdown_runtime()
       }
       mSAFE_DELETE(mat);
     }
-    g_state.materials[materialId] = NULL;
+    g_state.materials.set(materialId, NULL);
     g_state.material_owned[materialId] = false;
   }
 
-  for (int objectId = 0; objectId < MAX_GDK_OBJECTS; ++objectId) {
-    g_state.objects[objectId] = NULL;
+  while (g_state.objects.count() > 0) {
+    const int objectId = g_state.objects.at(g_state.objects.count() - 1);
+    g_state.objects.set(objectId, NULL);
     g_state.object_owned[objectId] = false;
     g_state.anim_states[objectId] = object_anim_state();
   }
@@ -1227,29 +1188,48 @@ shutdown_runtime()
   g_state.collision_events.clear_size();
 }
 
+// the assets' textures' handles, by key
+static std::unordered_map<std::string, int> s_texture_handles;
+
+void
+set_texture_key(int textureId, const ::structs::string& key)
+{
+  const ::structs::string& old = g_state.texture_keys[textureId];
+  if (old != NULL_STR) {
+    std::unordered_map<std::string, int>::iterator it = s_texture_handles.find(old.cstr());
+    if (it != s_texture_handles.end() && it->second == textureId) {
+      s_texture_handles.erase(it);
+    }
+  }
+  g_state.texture_keys[textureId] = key;
+  if (key != NULL_STR) {
+    s_texture_handles[key.cstr()] = textureId;
+  }
+}
+
+int
+texture_by_key(const char* key)
+{
+  std::unordered_map<std::string, int>::const_iterator it = s_texture_handles.find(key);
+  if (it == s_texture_handles.end() || g_state.textures[it->second] == NULL) {
+    return 0;
+  }
+  return it->second;
+}
+
+void
+clear_handle_maps()
+{
+  s_texture_handles.clear();
+}
+
 int
 object_id_for(::data::game_object* obj)
 {
   if (obj == NULL) {
     return 0;
   }
-  // a cache of earlier answers, checked against the slots before use (they
-  // are written in many places), so a ray hit doesn't scan every slot
-  static std::unordered_map<const ::data::game_object*, int> cache;
-  const std::unordered_map<const ::data::game_object*, int>::const_iterator it = cache.find(obj);
-  if (it != cache.end() && it->second > 0 && it->second < MAX_GDK_OBJECTS && g_state.objects[it->second] == obj) {
-    return it->second;
-  }
-  for (int objectId = 1; objectId < MAX_GDK_OBJECTS; ++objectId) {
-    if (g_state.objects[objectId] == obj) {
-      if (cache.size() > 4u * MAX_GDK_OBJECTS) {
-        cache.clear(); // stale entries of deleted objects
-      }
-      cache[obj] = objectId;
-      return objectId;
-    }
-  }
-  return 0;
+  return g_state.objects.handle_of(obj);
 }
 
 int
@@ -1266,7 +1246,7 @@ ensure_scene_object_id(::data::game_object* obj)
   if (objectId <= 0) {
     return 0;
   }
-  g_state.objects[objectId] = obj;
+  g_state.objects.set(objectId, obj);
   g_state.object_owned[objectId] = false;
   return objectId;
 }
@@ -1303,10 +1283,17 @@ active_scene()
 void
 clear_collision_events()
 {
-  g_state.collision_events.clear_size();
-  for (int objectId = 0; objectId < MAX_GDK_OBJECTS; ++objectId) {
-    g_state.object_collision_flags[objectId] = false;
+  // (only the objects of the events have their flag set)
+  for (int i = 0; i < g_state.collision_events.size(); ++i) {
+    const collision_event& ev = g_state.collision_events[i];
+    if (ev.object > 0) {
+      g_state.object_collision_flags[ev.object] = false;
+    }
+    if (ev.hit_object > 0) {
+      g_state.object_collision_flags[ev.hit_object] = false;
+    }
   }
+  g_state.collision_events.clear_size();
 }
 
 void
@@ -1559,12 +1546,7 @@ collect_objects_in_aabb(const ::geom::aabb& box,
 int
 alloc_object_id()
 {
-  for (int objectId = 1; objectId < MAX_GDK_OBJECTS; ++objectId) {
-    if (g_state.objects[objectId] == NULL && !g_state.anim_states[objectId].used) {
-      return objectId;
-    }
-  }
-  return 0;
+  return g_state.objects.free_handle();
 }
 
 // Games number their own objects from 1 up, so what an og brings along gets the
@@ -1572,34 +1554,19 @@ alloc_object_id()
 int
 alloc_og_object_id()
 {
-  for (int objectId = MAX_GDK_OBJECTS - 1; objectId > 0; --objectId) {
-    if (g_state.objects[objectId] == NULL && !g_state.anim_states[objectId].used) {
-      return objectId;
-    }
-  }
-  return 0;
+  return g_state.objects.free_handle_from_top();
 }
 
 int
 alloc_og_handle()
 {
-  for (int handle = 1; handle < MAX_GDK_OG_HANDLES; ++handle) {
-    if (!g_state.og_slots[handle].used) {
-      return handle;
-    }
-  }
-  return 0;
+  return g_state.og_pool.free_handle();
 }
 
 int
 alloc_link_handle()
 {
-  for (int handle = 1; handle < MAX_GDK_LINK_HANDLES; ++handle) {
-    if (!g_state.link_slots[handle].used) {
-      return handle;
-    }
-  }
-  return 0;
+  return g_state.link_pool.free_handle();
 }
 
 int
@@ -1628,9 +1595,9 @@ ensure_link_handle(::data::object_link* link)
   if (link == NULL) {
     return 0;
   }
-  for (int handle = 1; handle < MAX_GDK_LINK_HANDLES; ++handle) {
-    if (g_state.link_slots[handle].used &&
-        g_state.link_slots[handle].link == link) {
+  for (int i = 0; i < g_state.link_pool.count(); ++i) {
+    const int handle = g_state.link_pool.at(i);
+    if (g_state.link_slots[handle].link == link) {
       return handle;
     }
   }
@@ -1639,6 +1606,7 @@ ensure_link_handle(::data::object_link* link)
     return 0;
   }
   g_state.link_slots[handle].used = true;
+  g_state.link_pool.take(handle);
   g_state.link_slots[handle].link = link;
   return handle;
 }
@@ -1650,6 +1618,7 @@ clear_og_slot(int handle)
     return;
   }
   g_state.og_slots[handle].used = false;
+  g_state.og_pool.release(handle);
   g_state.og_slots[handle].object_id = 0;
 }
 
@@ -1660,15 +1629,16 @@ clear_link_slot(int handle)
     return;
   }
   g_state.link_slots[handle].used = false;
+  g_state.link_pool.release(handle);
   g_state.link_slots[handle].link = NULL;
 }
 
 static void
 clear_og_slots_for_object(int objectId)
 {
-  for (int handle = 1; handle < MAX_GDK_OG_HANDLES; ++handle) {
-    if (g_state.og_slots[handle].used &&
-        g_state.og_slots[handle].object_id == objectId) {
+  for (int i = g_state.og_pool.count() - 1; i >= 0; --i) {
+    const int handle = g_state.og_pool.at(i);
+    if (g_state.og_slots[handle].object_id == objectId) {
       clear_og_slot(handle);
     }
   }
@@ -1712,7 +1682,7 @@ spawn_og_object(int objectId, ::data::og_reader* reader)
     finalize_scene_object(obj);
   });
 
-  g_state.objects[objectId] = obj;
+  g_state.objects.set(objectId, obj);
   g_state.object_owned[objectId] = true;
   g_state.anim_states[objectId] = object_anim_state();
   g_state.anim_states[objectId].used = true;

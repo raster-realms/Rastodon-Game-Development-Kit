@@ -44,7 +44,7 @@ A shader of your own reads the values and textures you name in it: see [Shaders]
 | `int gdk::material::materialExist(int material)` | `1` if the handle is a material, `0` if not, or not any more. |
 | `const char* gdk::material::materialName(int material)` | The material's name: as the asset file has it, or with the number `createMaterial` added. `""` for a handle that isn't a material. |
 | `int gdk::material::materialCount(void)` | How many material handles there are: the materials you made or loaded, not every material the asset files hold. |
-| `int gdk::material::materialAt(int index)` | The handle at `index`, from `0` to `materialCount() - 1`, to go through them all. It counts up to `index` each time, so don't go through many of them every frame. |
+| `int gdk::material::materialAt(int index)` | The handle at `index`, from `0` to `materialCount() - 1`, to go through them all. `index` is a position, not a handle: handles never change, but deleting one can move another to a different position. |
 
 ### The shader and its values
 

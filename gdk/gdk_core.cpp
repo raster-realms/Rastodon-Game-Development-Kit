@@ -67,39 +67,36 @@ init_gdk_runtime_state()
   rs.scene = NULL;
   rs.sun_host = NULL;
   rs.default_material = NULL;
+  // every handle free
+  rs.objects.reset();
+  rs.meshes.reset();
+  rs.materials.reset();
+  rs.shader_codes.reset();
+  rs.shader_programs.reset();
+  rs.shaders.reset();
+  rs.textures.reset();
+  rs.lights.reset();
+  rs.scene_pool.reset();
+  rs.og_pool.reset();
+  rs.link_pool.reset();
+  gdk_rt::clear_handle_maps();
   for (int i = 0; i < gdk_rt::MAX_GDK_OBJECTS; ++i) {
-    rs.objects[i] = NULL;
     rs.object_owned[i] = false;
     rs.anim_states[i] = gdk_rt::object_anim_state();
   }
   for (int i = 0; i < gdk_rt::MAX_GDK_MESHES; ++i) {
-    rs.meshes[i] = NULL;
     rs.mesh_owned[i] = false;
     rs.mesh_armatures[i] = NULL;
     rs.mesh_has_m3d_meta[i] = false;
   }
   for (int i = 0; i < gdk_rt::MAX_GDK_MATERIALS; ++i) {
-    rs.materials[i] = NULL;
     rs.material_owned[i] = false;
   }
-  for (int i = 0; i < gdk_rt::MAX_GDK_SHADER_CODES; ++i) {
-    rs.shader_codes[i] = NULL;
-  }
-  for (int i = 0; i < gdk_rt::MAX_GDK_SHADER_PROGRAMS; ++i) {
-    rs.shader_programs[i] = NULL;
-  }
-  for (int i = 0; i < gdk_rt::MAX_GDK_SHADERS; ++i) {
-    rs.shaders[i] = NULL;
-  }
   for (int i = 0; i < gdk_rt::MAX_GDK_TEXTURES; ++i) {
-    rs.textures[i] = NULL;
     rs.texture_owned[i] = false;
     rs.texture_store_ids[i] = cNPOS;
     rs.texture_keys[i] = NULL_STR;
     rs.texture_assets[i] = NULL;
-  }
-  for (int i = 0; i < gdk_rt::MAX_GDK_LIGHTS; ++i) {
-    rs.lights[i] = NULL;
   }
   gdk_rt::clear_rooms();
   rs.active_visibility_areas.clear_size();

@@ -85,7 +85,7 @@ register_mesh(::scene::visual::mesh* mesh, bool owned)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.meshes[meshHandle] = mesh;
+  rs.meshes.set(meshHandle, mesh);
   rs.mesh_owned[meshHandle] = owned;
   rs.mesh_armatures[meshHandle] = NULL;
   rs.mesh_animations[meshHandle].clear_size();
@@ -108,7 +108,7 @@ register_m3d_mesh(::data::m3d_loader::load_result& loaded)
   }
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
-  rs.meshes[meshHandle] = loaded.mesh;
+  rs.meshes.set(meshHandle, loaded.mesh);
   rs.mesh_owned[meshHandle] = true;
   rs.mesh_armatures[meshHandle] = loaded.armature;
   rs.mesh_animations[meshHandle] = loaded.animations;
@@ -385,9 +385,10 @@ gdk::mesh::deleteMesh(int mesh)
       rs.mesh_m3d_meta[mesh].clear();
       rs.mesh_has_m3d_meta[mesh] = false;
     }
-    mSAFE_DELETE(rs.meshes[mesh]);
+    ::scene::visual::mesh* meshPtr = rs.meshes[mesh];
+    mSAFE_DELETE(meshPtr);
   }
-  rs.meshes[mesh] = NULL;
+  rs.meshes.set(mesh, NULL);
   rs.mesh_owned[mesh] = false;
   rs.mesh_armatures[mesh] = NULL;
 }
@@ -402,35 +403,15 @@ int
 gdk::mesh::meshCount(void)
 {
   gdk_rt::ensure_runtime();
-  int count = 0;
-  const gdk_rt::runtime_state& rs = gdk_rt::state();
-  for (int i = 1; i < gdk_rt::MAX_GDK_MESHES; ++i) {
-    if (rs.meshes[i] != NULL) {
-      ++count;
-    }
-  }
-  return count;
+  return gdk_rt::state().meshes.count();
 }
 
 int
 gdk::mesh::meshAt(int index)
 {
-  if (index < 0) {
-    return 0;
-  }
   gdk_rt::ensure_runtime();
   const gdk_rt::runtime_state& rs = gdk_rt::state();
-  int n = 0;
-  for (int i = 1; i < gdk_rt::MAX_GDK_MESHES; ++i) {
-    if (rs.meshes[i] == NULL) {
-      continue;
-    }
-    if (n == index) {
-      return i;
-    }
-    ++n;
-  }
-  return 0;
+  return index >= 0 && index < rs.meshes.count() ? rs.meshes.at(index) : 0;
 }
 
 const char*
