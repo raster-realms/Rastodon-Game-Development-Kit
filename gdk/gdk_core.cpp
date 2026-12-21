@@ -12,7 +12,7 @@
 #include <engine/math/functions.h>
 #include <engine/physics/clock.h>
 #include <engine/platf/desktop/platfdef.h>
-#include <engine/platf/desktop/sdldisplay.h>
+#include <engine/platf/display.h>
 #include <engine/rend/rend_api.h>
 #include <engine/scene/lights/light_culling.h>
 #include <engine/scene/scene.h>
@@ -26,7 +26,7 @@
 
 #include <time.h>
 
-static sdl_display* g_display = NULL;
+static platf::display* g_display = NULL;
 
 // the gdk's codes are the engine's
 static_assert((int)gdk::input::KEY_SIZE == (int)::input::keyboard::KEY_SIZE &&
@@ -144,7 +144,7 @@ init_gdk_platform(int width,
 
   const ::structs::string window_title =
     title != NULL ? ::structs::string(title) : ::structs::string("GDK");
-  g_display = make_sdl_display(width, height, window_title);
+  g_display = platf::make_display(width, height, window_title);
   g_display->init();
 
   ::gl::framebuffer::create_render_quad();
