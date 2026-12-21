@@ -86,6 +86,7 @@ register_mesh(::scene::visual::mesh* mesh, bool owned)
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
   rs.meshes.set(meshHandle, mesh);
+  gdk_rt::forget_mesh_clips(meshHandle);
   rs.mesh_owned[meshHandle] = owned;
   rs.mesh_armatures[meshHandle] = NULL;
   rs.mesh_animations[meshHandle].clear_size();
@@ -109,6 +110,7 @@ register_m3d_mesh(::data::m3d_loader::load_result& loaded)
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
   rs.meshes.set(meshHandle, loaded.mesh);
+  gdk_rt::forget_mesh_clips(meshHandle);
   rs.mesh_owned[meshHandle] = true;
   rs.mesh_armatures[meshHandle] = loaded.armature;
   rs.mesh_animations[meshHandle] = loaded.animations;
@@ -389,6 +391,7 @@ gdk::mesh::deleteMesh(int mesh)
     mSAFE_DELETE(meshPtr);
   }
   rs.meshes.set(mesh, NULL);
+  gdk_rt::forget_mesh_clips(mesh);
   rs.mesh_owned[mesh] = false;
   rs.mesh_armatures[mesh] = NULL;
 }

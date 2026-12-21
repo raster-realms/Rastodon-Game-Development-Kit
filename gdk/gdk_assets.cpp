@@ -23,6 +23,7 @@ register_asset_mesh(::scene::visual::mesh* mesh)
 
   gdk_rt::runtime_state& rs = gdk_rt::state();
   rs.meshes.set(meshHandle, mesh);
+  gdk_rt::forget_mesh_clips(meshHandle);
   rs.mesh_owned[meshHandle] = false;
   rs.mesh_armatures[meshHandle] = NULL;
   rs.mesh_animations[meshHandle].clear_size();

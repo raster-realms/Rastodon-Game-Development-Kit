@@ -20,8 +20,6 @@
 #include <engine/scene/visual/core/drawable_instance.h>
 
 #include <math.h>
-#include <string>
-#include <unordered_map>
 
 namespace gdk_rt {
 
@@ -271,20 +269,52 @@ mesh_armature(int mesh)
   return m != NULL ? m->get_armature_ctl() : NULL;
 }
 
-// the keys of the bin node a mesh is drawn on, found once a mesh
-struct object_keys_entry
+// the keys of the bin nodes, by the mesh each is drawn with: found in one pass
+// over the bins, again when there are more bins
+static _size
+hash_mesh(const ::scene::visual::mesh* const& mesh)
 {
-  ::scene::visual::mesh* mesh;
-  ::scene::animation* keys;
+  return (_size)((size_t)mesh >> 4);
+}
+static ::structs::hashmap<const ::scene::visual::mesh*, ::scene::animation*>
+  s_keys_by_mesh(MAX_GDK_MESHES, hash_mesh);
+static _size s_keys_bins = cNPOS;
+
+// a mesh's clips: the skeleton's, then the clip of the node's own keys;
+// worked out once a mesh
+struct clip_fact
+{
+  const char* name;
+  int frames;
+  float seconds;
+  bool ok;
 };
-static object_keys_entry s_object_keys[MAX_GDK_MESHES];
+struct mesh_clips
+{
+  bool known;
+  ::scene::visual::mesh* mesh;
+  int skeleton; // (how many of the clips are the skeleton's)
+  ::scene::animation* keys;
+  ::structs::list<clip_fact> clips;
+};
+static mesh_clips s_mesh_clips[MAX_GDK_MESHES];
+
+void
+forget_mesh_clips(int mesh)
+{
+  if (mesh > 0 && mesh < MAX_GDK_MESHES) {
+    s_mesh_clips[mesh].known = false;
+    s_mesh_clips[mesh].clips.clear_size();
+  }
+}
 
 void
 forget_object_keys()
 {
-  for (int i = 0; i < MAX_GDK_MESHES; ++i) {
-    s_object_keys[i].mesh = NULL;
-    s_object_keys[i].keys = NULL;
+  s_keys_by_mesh.clear();
+  s_keys_bins = cNPOS;
+  for (int i = 0; i < g_state.meshes.count(); ++i) {
+    forget_mesh_clips(g_state.meshes.at(i));
   }
 }
 
@@ -295,41 +325,30 @@ find_object_keys(::scene::visual::mesh* mesh)
     return NULL;
   }
   ::data::memstore* store = game_instance->assets;
-  for (_size bi = 0; bi < store->bins.size(); ++bi) {
-    ::data::bin* bin = store->bins.values()[bi];
-    if (bin == NULL || bin->scene == NULL) {
-      continue;
-    }
-    const ::structs::list<::data::game_object*>& nodes = bin->scene->objects();
-    for (_size ni = 0; ni < nodes.size(); ++ni) {
-      ::data::game_object* node = nodes[ni];
-      if (node == NULL || node->animation == NULL || node->animation->frames.size() < 2) {
+  if (s_keys_bins != store->bins.size()) {
+    s_keys_by_mesh.clear();
+    s_keys_bins = store->bins.size();
+    for (_size bi = 0; bi < store->bins.size(); ++bi) {
+      ::data::bin* bin = store->bins.values()[bi];
+      if (bin == NULL || bin->scene == NULL) {
         continue;
       }
-      ::scene::visual::mesh_instance* inst =
-        mDYN_CAST(::scene::visual::mesh_instance*, node->drawable_inst().ref());
-      if (inst != NULL && inst->get_mesh() == mesh) {
-        return node->animation;
+      const ::structs::list<::data::game_object*>& nodes = bin->scene->objects();
+      for (_size ni = 0; ni < nodes.size(); ++ni) {
+        ::data::game_object* node = nodes[ni];
+        if (node == NULL || node->animation == NULL || node->animation->frames.size() < 2) {
+          continue;
+        }
+        ::scene::visual::mesh_instance* inst =
+          mDYN_CAST(::scene::visual::mesh_instance*, node->drawable_inst().ref());
+        if (inst != NULL && s_keys_by_mesh.get(inst->get_mesh()) == NULL) {
+          s_keys_by_mesh.set(inst->get_mesh(), node->animation); // (the first, as before)
+        }
       }
     }
   }
-  return NULL;
-}
-
-// the keys of the mesh's own node; NULL if it has none
-static ::scene::animation*
-mesh_object_keys(int mesh)
-{
-  ::scene::visual::mesh* m = mesh_for(mesh);
-  if (m == NULL) {
-    return NULL;
-  }
-  object_keys_entry& entry = s_object_keys[mesh];
-  if (entry.mesh != m) {
-    entry.mesh = m;
-    entry.keys = find_object_keys(m);
-  }
-  return entry.keys;
+  ::scene::animation* const* keys = s_keys_by_mesh.get(mesh);
+  return keys != NULL ? *keys : NULL;
 }
 
 static int
@@ -354,56 +373,98 @@ skeleton_clip_count(int mesh)
   return 0;
 }
 
-// the skeleton's clips, then the clip of the node's own keys
+static clip_fact
+skeleton_clip_fact(int mesh, int clip)
+{
+  clip_fact fact = {"", 0, 0.0f, false};
+  ::scene::armature_ctl* armature = mesh_armature(mesh);
+  const int numJoints = (int)armature->joints.size();
+  ::scene::animation* const* anims = clip_animations(mesh, clip, numJoints);
+  for (int ji = 0; ji < numJoints; ++ji) {
+    ::scene::animation* a = anims != NULL ? anims[ji] : armature->joints[ji].animation;
+    if (a != NULL) {
+      fact.frames = ::math::fmax(fact.frames, (int)a->num_keyframes());
+    }
+  }
+  if (anims != NULL) {
+    const ::data::m3d_loader::action_desc& act = g_state.mesh_m3d_meta[mesh].actions[clip];
+    fact.name = act.name.cstr();
+    fact.seconds = (float)act.duration_msec / 1000.0f;
+  }
+  if (fact.seconds <= 0.0f) {
+    fact.seconds = fact.frames > 1 ? (float)(fact.frames - 1) / 25.0f : 0.0f; // (none in the file: 25 a second)
+  }
+  fact.ok = fact.frames > 0;
+  return fact;
+}
+
+static const mesh_clips*
+clips_of(int mesh)
+{
+  ::scene::visual::mesh* m = mesh_for(mesh);
+  if (m == NULL) {
+    return NULL;
+  }
+  mesh_clips& entry = s_mesh_clips[mesh];
+  if (entry.known && entry.mesh == m) {
+    return &entry;
+  }
+  entry.known = true;
+  entry.mesh = m;
+  entry.clips.clear_size();
+  entry.skeleton = skeleton_clip_count(mesh);
+  for (int clip = 0; clip < entry.skeleton; ++clip) {
+    entry.clips.push_back(skeleton_clip_fact(mesh, clip));
+  }
+  entry.keys = find_object_keys(m);
+  if (entry.keys != NULL) {
+    clip_fact fact;
+    fact.name = entry.keys->id.cstr();
+    fact.frames = (int)entry.keys->frames.size();
+    fact.seconds = entry.keys->frames[fact.frames - 1].timestamp - entry.keys->frames[0].timestamp;
+    if (fact.seconds <= 0.0f) {
+      fact.seconds = (float)(fact.frames - 1) / 25.0f; // (no times in the file: 25 a second)
+    }
+    fact.ok = true;
+    entry.clips.push_back(fact);
+  }
+  return &entry;
+}
+
+// the node's own keys, if its mesh has them
+static ::scene::animation*
+mesh_object_keys(int mesh)
+{
+  const mesh_clips* info = clips_of(mesh);
+  return info != NULL ? info->keys : NULL;
+}
+
 int
 mesh_clip_count(int mesh)
 {
-  return skeleton_clip_count(mesh) + (mesh_object_keys(mesh) != NULL ? 1 : 0);
+  const mesh_clips* info = clips_of(mesh);
+  return info != NULL ? (int)info->clips.size() : 0;
 }
 
 bool
 mesh_clip_is_keys(int mesh, int clip)
 {
-  return clip >= 0 && clip == skeleton_clip_count(mesh) && mesh_object_keys(mesh) != NULL;
+  const mesh_clips* info = clips_of(mesh);
+  return info != NULL && info->keys != NULL && clip == info->skeleton;
 }
 
 bool
 mesh_clip(int mesh, int clip, const char*& name, int& frames, float& seconds)
 {
-  if (mesh_clip_is_keys(mesh, clip)) {
-    ::scene::animation* keys = mesh_object_keys(mesh);
-    name = keys->id.cstr();
-    frames = (int)keys->frames.size();
-    seconds = keys->frames[frames - 1].timestamp - keys->frames[0].timestamp;
-    if (seconds <= 0.0f) {
-      seconds = (float)(frames - 1) / 25.0f; // (no times in the file: 25 a second)
-    }
-    return true;
-  }
-  if (clip < 0 || clip >= skeleton_clip_count(mesh)) {
+  const mesh_clips* info = clips_of(mesh);
+  if (info == NULL || clip < 0 || clip >= (int)info->clips.size()) {
     return false;
   }
-  ::scene::armature_ctl* armature = mesh_armature(mesh);
-  const int numJoints = (int)armature->joints.size();
-  ::scene::animation* const* anims = clip_animations(mesh, clip, numJoints);
-  frames = 0;
-  for (int ji = 0; ji < numJoints; ++ji) {
-    ::scene::animation* a = anims != NULL ? anims[ji] : armature->joints[ji].animation;
-    if (a != NULL) {
-      frames = ::math::fmax(frames, (int)a->num_keyframes());
-    }
-  }
-  name = "";
-  seconds = 0.0f;
-  if (anims != NULL) {
-    const ::data::m3d_loader::action_desc& act = g_state.mesh_m3d_meta[mesh].actions[clip];
-    name = act.name.cstr();
-    seconds = (float)act.duration_msec / 1000.0f;
-  }
-  if (seconds <= 0.0f) {
-    seconds = frames > 1 ? (float)(frames - 1) / 25.0f : 0.0f; // (none in the file: 25 a second)
-  }
-  return frames > 0;
+  const clip_fact& fact = info->clips[clip];
+  name = fact.name;
+  frames = fact.frames;
+  seconds = fact.seconds;
+  return fact.ok;
 }
 
 // the object's clip in the armature the objects of its mesh share
@@ -797,6 +858,7 @@ forget_og_objects(::data::og_instance* inst)
     g_state.objects.set(objectId, NULL);
     g_state.object_owned[objectId] = false;
     g_state.anim_states[objectId] = object_anim_state();
+    g_state.playing.release(objectId);
     g_state.object_collision_flags[objectId] = false;
   }
   if (::geom::spline::path_follower::count() == 0) {
@@ -858,12 +920,28 @@ object_world_transform(int objectId)
 
 
 void
+set_clip_playing(int objectId, bool playing)
+{
+  if (!valid_object_id(objectId)) {
+    return;
+  }
+  g_state.anim_states[objectId].playing = playing;
+  if (playing) {
+    g_state.playing.take(objectId);
+  } else {
+    g_state.playing.release(objectId);
+  }
+}
+
+void
 update_animations(float dt)
 {
-  for (int i = 0; i < g_state.objects.count(); ++i) {
-    const int objectId = g_state.objects.at(i);
+  // (from the last: one that stops leaves the list, and the last takes its place)
+  for (int i = g_state.playing.count() - 1; i >= 0; --i) {
+    const int objectId = g_state.playing.at(i);
     object_anim_state& anim = g_state.anim_states[objectId];
-    if (!anim.used || !anim.playing) {
+    if (!anim.used || !anim.playing || g_state.objects[objectId] == NULL) {
+      set_clip_playing(objectId, false);
       continue;
     }
     const char* name;
@@ -871,7 +949,7 @@ update_animations(float dt)
     float seconds;
     if (!mesh_clip(mesh_handle_for_object(objectId), anim.clip, name, frames, seconds) ||
         frames < 2 || seconds <= 0.0f) {
-      anim.playing = false;
+      set_clip_playing(objectId, false);
       continue;
     }
     // from the first frame to the last in the clip's own time; a loop goes
@@ -883,7 +961,7 @@ update_animations(float dt)
         anim.frame = fmodf(anim.frame, last);
       } else {
         anim.frame = last;
-        anim.playing = false;
+        set_clip_playing(objectId, false);
       }
     }
     pose_object(objectId);
@@ -957,6 +1035,7 @@ destroy_object_slot(int objectId)
   g_state.objects.set(objectId, NULL);
   g_state.object_owned[objectId] = false;
   g_state.anim_states[objectId] = object_anim_state();
+  g_state.playing.release(objectId);
   clear_og_slots_for_object(objectId);
 
   if (owned && obj != NULL) {
@@ -977,11 +1056,15 @@ transfer_object_slot(int fromId, int toId)
   g_state.objects.set(toId, g_state.objects[fromId]);
   g_state.object_owned[toId] = g_state.object_owned[fromId];
   g_state.anim_states[toId] = g_state.anim_states[fromId];
+  if (g_state.anim_states[toId].playing) {
+    g_state.playing.take(toId);
+  }
   g_state.object_collision_flags[toId] = g_state.object_collision_flags[fromId];
 
   g_state.objects.set(fromId, NULL);
   g_state.object_owned[fromId] = false;
   g_state.anim_states[fromId] = object_anim_state();
+  g_state.playing.release(fromId);
   g_state.object_collision_flags[fromId] = false;
   return true;
 }
@@ -1106,6 +1189,7 @@ shutdown_runtime()
         g_state.objects.set(objectId, NULL);
         g_state.object_owned[objectId] = false;
         g_state.anim_states[objectId] = object_anim_state();
+        g_state.playing.release(objectId);
       }
     }
     g_state.scene->clear_drawlists();
@@ -1127,6 +1211,7 @@ shutdown_runtime()
       mSAFE_DELETE(mesh);
     }
     g_state.meshes.set(meshId, NULL);
+    forget_mesh_clips(meshId);
     g_state.mesh_owned[meshId] = false;
     g_state.mesh_armatures[meshId] = NULL;
     if (g_state.mesh_has_m3d_meta[meshId]) {
@@ -1177,6 +1262,7 @@ shutdown_runtime()
     g_state.objects.set(objectId, NULL);
     g_state.object_owned[objectId] = false;
     g_state.anim_states[objectId] = object_anim_state();
+    g_state.playing.release(objectId);
   }
 
   g_state.scene = NULL;
@@ -1188,33 +1274,39 @@ shutdown_runtime()
   g_state.collision_events.clear_size();
 }
 
-// the assets' textures' handles, by key
-static std::unordered_map<std::string, int> s_texture_handles;
+// the assets' textures' handles, by key (an entry is checked against the
+// texture's key on lookup: a removal from the map moves all entries after it)
+static ::structs::hashmap<::structs::string, int> s_texture_handles(MAX_GDK_TEXTURES);
 
 void
 set_texture_key(int textureId, const ::structs::string& key)
 {
-  const ::structs::string& old = g_state.texture_keys[textureId];
-  if (old != NULL_STR) {
-    std::unordered_map<std::string, int>::iterator it = s_texture_handles.find(old.cstr());
-    if (it != s_texture_handles.end() && it->second == textureId) {
-      s_texture_handles.erase(it);
+  g_state.texture_keys[textureId] = key;
+  if (key == NULL_STR) {
+    return;
+  }
+  if (s_texture_handles.size() >= 2 * MAX_GDK_TEXTURES) {
+    s_texture_handles.clear();
+    for (int i = 0; i < g_state.textures.count(); ++i) {
+      const int t = g_state.textures.at(i);
+      if (g_state.texture_keys[t] != NULL_STR) {
+        s_texture_handles.set(g_state.texture_keys[t], t);
+      }
     }
   }
-  g_state.texture_keys[textureId] = key;
-  if (key != NULL_STR) {
-    s_texture_handles[key.cstr()] = textureId;
-  }
+  s_texture_handles.set(key, textureId);
 }
 
 int
 texture_by_key(const char* key)
 {
-  std::unordered_map<std::string, int>::const_iterator it = s_texture_handles.find(key);
-  if (it == s_texture_handles.end() || g_state.textures[it->second] == NULL) {
+  const ::structs::string name(key);
+  const int* handle = s_texture_handles.get(name);
+  if (handle == NULL || g_state.textures[*handle] == NULL ||
+      g_state.texture_keys[*handle] != name) {
     return 0;
   }
-  return it->second;
+  return *handle;
 }
 
 void
@@ -1685,6 +1777,7 @@ spawn_og_object(int objectId, ::data::og_reader* reader)
   g_state.objects.set(objectId, obj);
   g_state.object_owned[objectId] = true;
   g_state.anim_states[objectId] = object_anim_state();
+  g_state.playing.release(objectId);
   g_state.anim_states[objectId].used = true;
   return obj;
 }

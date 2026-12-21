@@ -3,7 +3,7 @@
 
 #include "./gdk_engine.h"
 
-#include <unordered_map>
+#include <engine/structs/map.h>
 
 namespace data {
 class og_definition;
@@ -196,11 +196,18 @@ private:
 
 // the engine's items of one kind of handle, by handle, with their pool and
 // a map back from the item to its handle; set() puts an item in its place,
-// or NULL to free it
+// or NULL to free it. (The map's entries of freed items are left in it, as a
+// removal moves all the entries after it: a lookup checks its answer against
+// the table, and the map is made again from the handles in use when it holds
+// twice as many entries as there are places.)
 template <typename T, int N>
 class handle_table
 {
 public:
+  handle_table()
+    : m_handles(N, hash_item)
+  {}
+
   void reset()
   {
     for (int i = 0; i < m_pool.count(); ++i) {
@@ -214,17 +221,13 @@ public:
 
   void set(int handle, T* item)
   {
-    T* old = m_items[handle];
-    if (old != NULL) {
-      typename std::unordered_map<const T*, int>::iterator it = m_handles.find(old);
-      if (it != m_handles.end() && it->second == handle) {
-        m_handles.erase(it);
-      }
-    }
     m_items[handle] = item;
     if (item != NULL) {
       m_pool.take(handle);
-      m_handles[item] = handle;
+      if (m_handles.size() >= 2 * N) {
+        rebuild_handles();
+      }
+      m_handles.set(item, handle);
     } else {
       m_pool.release(handle);
     }
@@ -233,8 +236,8 @@ public:
   // the item's handle; 0: it has none
   int handle_of(const T* item) const
   {
-    typename std::unordered_map<const T*, int>::const_iterator it = m_handles.find(item);
-    return it != m_handles.end() ? it->second : 0;
+    const int* handle = m_handles.get(item);
+    return handle != NULL && m_items[*handle] == item ? *handle : 0;
   }
 
   int count() const { return m_pool.count(); }
@@ -243,9 +246,19 @@ public:
   int free_handle_from_top() { return m_pool.free_handle_from_top(); }
 
 private:
+  static _size hash_item(const T* const& item) { return (_size)((size_t)item >> 4); }
+
+  void rebuild_handles()
+  {
+    m_handles.clear();
+    for (int i = 0; i < m_pool.count(); ++i) {
+      m_handles.set(m_items[m_pool.at(i)], m_pool.at(i));
+    }
+  }
+
   T* m_items[N];
   handle_pool<N> m_pool;
-  std::unordered_map<const T*, int> m_handles;
+  structs::hashmap<const T*, int> m_handles;
 };
 
 struct runtime_state
@@ -259,6 +272,7 @@ struct runtime_state
   handle_table<data::game_object, MAX_GDK_OBJECTS> objects;
   bool object_owned[MAX_GDK_OBJECTS];
   object_anim_state anim_states[MAX_GDK_OBJECTS];
+  handle_pool<MAX_GDK_OBJECTS> playing; // (the objects whose clip plays)
 
   handle_table<::scene::visual::mesh, MAX_GDK_MESHES> meshes;
   bool mesh_owned[MAX_GDK_MESHES];
@@ -309,6 +323,8 @@ int texture_by_key(const char* key);
 void clear_handle_maps();
 
 object_anim_state* anim_state_for(int objectId);
+// its clip plays, or stops (kept in the list update_animations goes through)
+void set_clip_playing(int objectId, bool playing);
 object_anim_state* ensure_anim_state(int objectId);
 // a mesh's clips: how many (0: none), and one's name, frames and length
 int mesh_clip_count(int mesh);
@@ -319,6 +335,8 @@ bool mesh_clip(int mesh, int clip, const char*& name, int& frames, float& second
 bool mesh_clip_is_keys(int mesh, int clip);
 // the store's bins were read again: the nodes' keys are looked for again
 void forget_object_keys();
+// a mesh's clips are worked out again when next asked for (it was set or changed)
+void forget_mesh_clips(int mesh);
 // the object in its state's clip and frame (its clip put in place first, as
 // the objects of one mesh share its armature)
 void pose_object(int objectId);

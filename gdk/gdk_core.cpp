@@ -69,6 +69,7 @@ init_gdk_runtime_state()
   rs.default_material = NULL;
   // every handle free
   rs.objects.reset();
+  rs.playing.reset();
   rs.meshes.reset();
   rs.materials.reset();
   rs.shader_codes.reset();

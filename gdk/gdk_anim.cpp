@@ -71,7 +71,7 @@ gdk::anim::playClip(int object, ClipFrame from, int loop)
   if (anim == NULL) {
     return 0;
   }
-  anim->playing = true;
+  gdk_rt::set_clip_playing(object, true);
   anim->looping = loop != 0;
   anim->frame = from.frame;
   gdk_rt::pose_object(object);
@@ -83,7 +83,7 @@ gdk::anim::stopClip(int object)
 {
   gdk_rt::object_anim_state* anim = gdk_rt::anim_state_for(object);
   if (anim != NULL) {
-    anim->playing = false;
+    gdk_rt::set_clip_playing(object, false);
   }
 }
 
@@ -94,7 +94,7 @@ gdk::anim::setClipFrame(int object, ClipFrame at)
   if (anim == NULL) {
     return 0;
   }
-  anim->playing = false;
+  gdk_rt::set_clip_playing(object, false);
   anim->frame = at.frame;
   gdk_rt::pose_object(object);
   return 1;
@@ -113,7 +113,7 @@ gdk::anim::blendClipFrames(int object, ClipFrame a, ClipFrame b, float t)
   if (anim == NULL) {
     return 0;
   }
-  anim->playing = false;
+  gdk_rt::set_clip_playing(object, false);
   anim->frame = a.frame;
   anim->blending = true;
   anim->blendClip = b.clip;
