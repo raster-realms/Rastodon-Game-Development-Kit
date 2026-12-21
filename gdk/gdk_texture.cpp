@@ -1,4 +1,5 @@
 #include "./gdk.h"
+#include <engine/rend/gl_constants.h>
 #include "./gdk_internal.h"
 
 #include <engine/data/memstore/memstore.h>
@@ -110,25 +111,25 @@ gdk::texture::createTextureFromPixels(const char* name,
     return 0;
   }
 
-  GLint format = GL_RGBA;
-  GLint internalFormat = GL_RGBA;
+  int32 format = rend::consts::RGBA;
+  int32 internalFormat = rend::consts::RGBA;
   switch (channels) {
     case 1:
-      format = GL_RED;
-      internalFormat = GL_R8;
+      format = rend::consts::RED;
+      internalFormat = rend::consts::R8;
       break;
     case 2:
-      format = GL_RG;
-      internalFormat = GL_RG8;
+      format = rend::consts::RG;
+      internalFormat = rend::consts::RG8;
       break;
     case 3:
-      format = GL_RGB;
-      internalFormat = GL_RGB8;
+      format = rend::consts::RGB;
+      internalFormat = rend::consts::RGB8;
       break;
     case 4:
     default:
-      format = GL_RGBA;
-      internalFormat = GL_RGBA8;
+      format = rend::consts::RGBA;
+      internalFormat = rend::consts::RGBA8;
       break;
   }
 
@@ -137,7 +138,7 @@ gdk::texture::createTextureFromPixels(const char* name,
                                      (uint32)height,
                                      format,
                                      internalFormat,
-                                     GL_UNSIGNED_BYTE,
+                                     rend::consts::UNSIGNED_BYTE,
                                      ::gl::texture::tex_params());
   if (tex == NULL) {
     return 0;
@@ -178,7 +179,7 @@ gdk::texture::createTextureFromM3d(int mesh, int m3dTextureIndex)
   if (tex != NULL) {
     // smaller copies for far away, or it flickers there
     tex->apply_params(::gl::texture::tex_params(
-      GL_REPEAT, GL_REPEAT, GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR));
+      rend::consts::WRAP_REPEAT, rend::consts::WRAP_REPEAT, rend::consts::FILTER_LINEAR_MIPMAP_LINEAR, rend::consts::FILTER_LINEAR));
   }
   return texture;
 }

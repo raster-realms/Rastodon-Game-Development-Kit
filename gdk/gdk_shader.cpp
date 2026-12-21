@@ -1,4 +1,5 @@
 #include "./gdk.h"
+#include <engine/rend/gl_constants.h>
 #include "./gdk_internal.h"
 
 #include <engine/data/memstore/memstore.h>
@@ -37,8 +38,8 @@ gdk::shader::loadShaderCode(const char* key, const char* filepath, int shaderTyp
     return 0;
   }
 
-  const GLenum glType =
-    shaderType == gdk::shader::SHADER_VERTEX ? GL_VERTEX_SHADER : GL_FRAGMENT_SHADER;
+  const uint32 glType =
+    shaderType == gdk::shader::SHADER_VERTEX ? rend::consts::VERTEX_SHADER : rend::consts::FRAGMENT_SHADER;
   ::structs::hashmap<::structs::string, ::structs::string> compileDefines;
   const ::structs::string keyStr(key);
   // (a path as in the asset files is from the data folder)
