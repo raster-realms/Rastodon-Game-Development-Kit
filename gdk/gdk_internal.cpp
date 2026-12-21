@@ -765,16 +765,14 @@ create_sun()
   sun->cast_shadows = true;
   g_state.sun_host->set(sun, true, true);
 
-  PROPERTIES_DO_SILENT({
-    g_state.scene->add_game_object(g_state.sun_host);
-    g_state.scene->root_object()->add_child_node(g_state.sun_host);
-    g_state.scene->connect_light_ctl(g_state.sun_host);
-    g_state.sun_host->set_alive(true);
-    ::geom::transform* tr = g_state.sun_host->transform().ref();
-    if (tr != NULL) {
-      tr->rot.set(::math::rot_xyz(::math::vec3(-45.0f, 30.0f, 0.0f)));
-    }
-  });
+  g_state.scene->add_game_object(g_state.sun_host, true);
+  g_state.scene->root_object()->add_child_node(g_state.sun_host, false);
+  g_state.scene->connect_light_ctl(g_state.sun_host);
+  g_state.sun_host->set_alive(true, true);
+  ::geom::transform* tr = g_state.sun_host->transform().ref();
+  if (tr != NULL) {
+    tr->rot.set(::math::rot_xyz(::math::vec3(-45.0f, 30.0f, 0.0f)));
+  }
 
   finalize_scene_object(g_state.sun_host);
 }
@@ -839,10 +837,8 @@ keep_children(::data::game_object* obj)
   for (int i = 0; i < children.size(); ++i) {
     ::geom::transform* tr = children[i]->transform().ref();
     const ::math::basis world = tr->refresh_world();
-    PROPERTIES_DO_SILENT({
-      children[i]->change_parent(root);
-      tr->set_local(world); // (the root stands at the origin)
-    });
+    children[i]->change_parent(root, false);
+    tr->set_local(world); // (the root stands at the origin)
   }
 }
 
@@ -1086,15 +1082,13 @@ spawn_light(::scene::light::light_type type)
                           ::data::game_object::OBJTYPE_STATIC,
                           objName);
 
-  PROPERTIES_DO_SILENT({
-    obj->set(new ::geom::transform(), true, true);
-    ::scene::light_ctl* lctl = new ::scene::light_ctl(type);
-    obj->set(lctl, true, true);
-    obj->set_alive(true);
-    g_state.scene->add_game_object(obj);
-    g_state.scene->root_object()->add_child_node(obj);
-    g_state.scene->connect_light_ctl(obj);
-  });
+  obj->set(new ::geom::transform(), true, true);
+  ::scene::light_ctl* lctl = new ::scene::light_ctl(type);
+  obj->set(lctl, true, true);
+  obj->set_alive(true, true);
+  g_state.scene->add_game_object(obj, true);
+  g_state.scene->root_object()->add_child_node(obj, false);
+  g_state.scene->connect_light_ctl(obj);
 
   return obj;
 }
@@ -1137,21 +1131,19 @@ spawn_mesh_object(int objectId,
   ::data::game_object* obj =
     new ::data::game_object(::data::NULL_GOID, objType, objName);
 
-  PROPERTIES_DO_SILENT({
-    obj->set(new ::geom::transform(), true, false);
-    obj->unset(::data::component_type::COMP_COLLIDER);
-    ::scene::visual::mesh_instance* minst =
-      new ::scene::visual::mesh_instance(*mesh);
-    if (mesh->get_armature_ctl() != NULL) {
-      minst->armature_ctl_instance =
-        new ::scene::armature_ctl_instance(mesh->get_armature_ctl());
-      obj->object_type = ::data::game_object::OBJTYPE_ANIM_MOVING;
-    }
-    obj->set(minst, true, false);
-    obj->set_alive(true);
-    g_state.scene->add_game_object(obj);
-    g_state.scene->root_object()->add_child_node(obj);
-  });
+  obj->set(new ::geom::transform(), true, false);
+  obj->unset(::data::component_type::COMP_COLLIDER);
+  ::scene::visual::mesh_instance* minst =
+    new ::scene::visual::mesh_instance(*mesh);
+  if (mesh->get_armature_ctl() != NULL) {
+    minst->armature_ctl_instance =
+      new ::scene::armature_ctl_instance(mesh->get_armature_ctl());
+    obj->object_type = ::data::game_object::OBJTYPE_ANIM_MOVING;
+  }
+  obj->set(minst, true, false);
+  obj->set_alive(true, true);
+  g_state.scene->add_game_object(obj, true);
+  g_state.scene->root_object()->add_child_node(obj, false);
 
   g_state.objects.set(objectId, obj);
   g_state.object_owned[objectId] = true;
@@ -1445,7 +1437,7 @@ remove_object_collider(int objectId)
   ::geom::collider* coll = obj->collider().ref();
   disconnect_collider_from_trees(coll);
 
-  PROPERTIES_DO_SILENT({ obj->unset(::data::component_type::COMP_COLLIDER, true); });
+  obj->unset(::data::component_type::COMP_COLLIDER, true);
 }
 
 void
@@ -1458,14 +1450,12 @@ attach_object_collider(int objectId, ::geom::collider* collider)
 
   remove_object_collider(objectId);
 
-  PROPERTIES_DO_SILENT({
-    if (obj->transform().ref() == NULL) {
-      obj->set(new ::geom::transform(), true, false);
-    }
-    obj->set(collider, true, false);
-    g_state.scene->connect_collider(collider);
-    collider->update_collider(true);
-  });
+  if (obj->transform().ref() == NULL) {
+    obj->set(new ::geom::transform(), true, false);
+  }
+  obj->set(collider, true, false);
+  g_state.scene->connect_collider(collider);
+  collider->update_collider(true);
 }
 
 void
@@ -1764,15 +1754,13 @@ spawn_og_object(int objectId, ::data::og_reader* reader)
                           ::data::game_object::OBJTYPE_STATIC,
                           objName);
 
-  PROPERTIES_DO_SILENT({
-    obj->set(new ::geom::transform(), true, true);
-    obj->set_alive(true);
-    g_state.scene->add_game_object(obj);
-    g_state.scene->root_object()->add_child_node(obj);
-    g_state.scene->connect_object_to_scene(obj);
-    reader->create_instance(obj);
-    finalize_scene_object(obj);
-  });
+  obj->set(new ::geom::transform(), true, true);
+  obj->set_alive(true, true);
+  g_state.scene->add_game_object(obj, true);
+  g_state.scene->root_object()->add_child_node(obj, false);
+  g_state.scene->connect_object_to_scene(obj);
+  reader->create_instance(obj);
+  finalize_scene_object(obj);
 
   g_state.objects.set(objectId, obj);
   g_state.object_owned[objectId] = true;
@@ -1795,15 +1783,13 @@ instance_og_on_object(int objectId, ::data::og_definition* definition)
     return false;
   }
 
-  PROPERTIES_DO_SILENT({
-    if (g_state.scene != NULL) {
-      g_state.scene->connect_object_to_scene(obj);
-    }
-    definition->create_instance(obj);
-    if (obj->og_instance().ref() != NULL) {
-      finalize_scene_object(obj);
-    }
-  });
+  if (g_state.scene != NULL) {
+    g_state.scene->connect_object_to_scene(obj);
+  }
+  definition->create_instance(obj);
+  if (obj->og_instance().ref() != NULL) {
+    finalize_scene_object(obj);
+  }
   return obj->og_instance().ref() != NULL;
 }
 

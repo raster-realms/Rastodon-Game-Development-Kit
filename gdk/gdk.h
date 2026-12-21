@@ -695,6 +695,9 @@ namespace gdk {
 namespace og {
 int appendOg(const char* path);
 void clearOg(int handle);
+/// the object a spawned graph hangs from: move, turn or parent it to place the
+/// whole graph. 0 for a handle that isn't a spawn. Clear it with clearOg.
+int objectForOg(int handle);
 
 /// To load an og over several frames.
 int openOg(const char* path);

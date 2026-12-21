@@ -142,10 +142,8 @@ gdk::physics::createPhysicsBody(int object, int bodyType, float mass)
     body->addShape(shape);
   }
 
-  PROPERTIES_DO_SILENT({
-    obj->set(body, true, true);
-    scene->physics_world()->addBody(body);
-  });
+  obj->set(body, true, true);
+  scene->physics_world()->addBody(body);
 
   ::geom::collider* coll = obj->collider().ref();
   if (coll != NULL) {
@@ -174,7 +172,7 @@ gdk::physics::deletePhysicsBody(int object)
     }
   }
 
-  PROPERTIES_DO_SILENT({ obj->unset(::data::component_type::COMP_PHYS_BODY, true); });
+  obj->unset(::data::component_type::COMP_PHYS_BODY, true);
 }
 
 int

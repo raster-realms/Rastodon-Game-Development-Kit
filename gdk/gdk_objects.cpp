@@ -7,7 +7,6 @@
 #include <engine/geom/transform.h>
 #include <engine/data/json/jsmnpp.h>
 #include <engine/data/objects/properties_map.h>
-#include <engine/data/property.h>
 #include <engine/scene/scene.h>
 #include <engine/scene/visual/core/drawable_instance.h>
 #include <string.h>
@@ -281,7 +280,7 @@ set_prop(int object, const char* key, const ::data::json::value& value)
     return;
   }
   if (obj->properties_map().ref() == NULL) {
-    PROPERTIES_DO_SILENT({ obj->set(new ::data::properties_map(), true, true); });
+    obj->set(new ::data::properties_map(), true, true);
   }
   obj->properties_map()->values.set(key, value);
 }
@@ -606,7 +605,7 @@ gdk::object::setObjectParent(int child, int parent)
     return;
   }
 
-  PROPERTIES_DO_SILENT({ childObj->change_parent(parentObj); });
+  childObj->change_parent(parentObj, false);
   childObj->transform()->m_is_updated = true;
 }
 

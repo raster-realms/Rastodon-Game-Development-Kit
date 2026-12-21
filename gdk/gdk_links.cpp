@@ -26,13 +26,11 @@ gdk::link::createLink(int objectA, int objectB, const char* tag, int dir)
   ::data::objects_graph* graph = objA->id.graph;
   ::data::object_link* link =
     new ::data::object_link(objA->id, objB->id, true);
-  PROPERTIES_DO_SILENT({
-    link->link_tag = tag != NULL ? tag : "";
-    link->dir = dir;
-    graph->add_object_link(link);
-    link->on_post_elem_added();
-    link->set_alive(true);
-  });
+  link->link_tag = tag != NULL ? tag : "";
+  link->dir = dir;
+  graph->add_object_link(link);
+  link->on_post_elem_added();
+  link->set_alive(true, true);
 
   gdk_rt::state().link_slots[handle].used = true;
   gdk_rt::state().link_pool.take(handle);
@@ -49,9 +47,7 @@ gdk::link::deleteLink(int linkHandle)
   }
 
   ::data::objects_graph* graph = link->id.graph;
-  PROPERTIES_DO_SILENT({
-    graph->remove_object_link(link);
-  });
+  graph->remove_object_link(link, true);
   mSAFE_DELETE(link);
   gdk_rt::clear_link_slot(linkHandle);
 }

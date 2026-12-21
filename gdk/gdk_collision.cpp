@@ -68,7 +68,7 @@ install_collision_controller(::data::game_object* obj)
   if (obj->controller().ref() != NULL) {
     return;
   }
-  PROPERTIES_DO_SILENT({ obj->set(new gdk_collision_ctl(), true, true); });
+  obj->set(new gdk_collision_ctl(), true, true);
 }
 
 } // namespace

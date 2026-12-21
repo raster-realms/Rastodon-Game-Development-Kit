@@ -7,12 +7,14 @@ Each object graph you spawn is known by a **handle**, a number above `0`, which 
 | Function | Description |
 |----------|-------------|
 | `int gdk::og::appendOg(const char* path)` | Read the graph, if it isn't read yet, with the models and materials it brings, and spawn its objects into the scene, its links and [rooms](og-file-format.md#rooms) with them. Returns the spawn's handle, or `0` when there is no such file or it can't be read; [the log](log.md) says which. |
+| `int gdk::og::objectForOg(int handle)` | The object the spawn hangs from: everything it spawned moves, turns and scales with it. Place the graph with `gdk::object::positionObject` and the other object functions, or hang it from another object with `gdk::object::setObjectParent`. `0` for a handle that isn't a spawn. It is the spawn's: remove it with `clearOg`, not `deleteObject`. |
 | `void gdk::og::clearOg(int handle)` | Remove everything that spawn put in the scene: its objects, their links and the objects that hang from them. The handle is free again. The file stays read, ready for the next spawn. |
 
 `path` is from the `ogs` folder (`enemy.og`), or from the data folder (`ogs/enemy.og`) when it isn't there. The `.og` at the end can be left out. Clear a graph with `gdk::og::clearOg`, not by deleting its objects one by one with `gdk::object::deleteObject`: only `clearOg` frees its handle.
 
 ```cpp
 const int og = gdk::og::appendOg("enemy.og");
+gdk::object::positionObject(gdk::og::objectForOg(og), gdk::Vec3(12.0f, 4.0f, 0.0f));
 // ...
 gdk::og::clearOg(og);
 ```
