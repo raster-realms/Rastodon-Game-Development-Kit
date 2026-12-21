@@ -94,7 +94,6 @@ struct Stats
   float lightsMs;
   float ssaoMs;
   float bloomMs;
-  float skyMs;
   float composeMs;
   float antialiasMs;
   float displayMs;

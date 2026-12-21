@@ -213,7 +213,6 @@ struct Stats
   float lightsMs;
   float ssaoMs;
   float bloomMs;
-  float skyMs;
   float composeMs;
   float antialiasMs;
   float displayMs;
@@ -342,20 +341,10 @@ namespace light {
 void setSkyTexture(int texture);
 /// a procedural sky instead of the panorama (on 0: back to it): a gradient
 /// from the horizon colour up to the zenith's, the sun's disk and glow in its
-/// colour (towardsSun: where it stands), clouds 0 none .. 1 overcast. Colours
-/// as displayed (0..1). Water (the normal buffer's w 2) reflects it.
+/// colour (towardsSun: where it stands). Colours as displayed (0..1). Water
+/// (the normal buffer's w 2) reflects it.
 void setProceduralSky(int on, const Vec3& zenith, const Vec3& horizon, const Vec3& sun,
-                      const Vec3& towardsSun, float clouds);
-/// the clouds of the procedural sky. Baked (1): the whole sky is drawn once and
-/// stands still until it is changed, next to free every frame (a change of the
-/// sky takes about half a second to show). Moving (0, the default): they drift with
-/// the wind and the camera can fly between and over them, some ms a frame
-void setCloudsBaked(int baked);
-/// where their layer is (m over z 0) and how they look: softness 0 crisp puffs
-/// .. 1 soft banks
-void setCloudShape(float base, float top, float softness);
-/// the wind that carries moving clouds, m/s over the ground
-void setCloudWind(float x, float y);
+                      const Vec3& towardsSun);
 /// the map's water: one plane at `level` filling every low place (on 0: none),
 /// its colour as displayed and how clear it is (m: half the light gone)
 void setWaterPlane(int on, float level, const Vec3& colour, float clarity);

@@ -97,7 +97,7 @@ The **GDK**, the Game Development Kit of the Rastodon engine: make games with pl
 
 One header, `gdk/gdk.h`, with functions that take and give whole numbers for the things in the world.
 Create an object, give it a mesh and a material, light it, move it, let physics push it. The engine
-draws it with deferred lighting, shadows, sky and clouds.
+draws it with deferred lighting, shadows and a sky.
 
 The GDK is inspired by projects like [Dark GDK](https://en.wikipedia.org/wiki/The_Game_Creators): a game is plain function calls on objects you refer to by integer handles, with no framework to learn first.
 

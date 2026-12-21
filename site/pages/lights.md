@@ -26,17 +26,12 @@ Scene lights use their own handle table (separate from object IDs). The **sun** 
 
 `gdk::light::createLight` spawns a `game_object` with `light_ctl` + `transform`, parented to the scene root. Use `gdk::light::objectForLight` + `gdk::object::setObjectParent` to attach to a moving object.
 
-### Sky and clouds
+### Sky
 
 | Function | What it does |
 |---|---|
 | `void gdk::light::setSkyTexture(int texture)` | A panorama picture as the sky. `0`: back to the flat colour. |
-| `void gdk::light::setProceduralSky(int on, const gdk::Vec3& zenith, const gdk::Vec3& horizon, const gdk::Vec3& sun, const gdk::Vec3& towardsSun, float clouds)` | A sky made of colours (as displayed, 0..1), with the sun's disk and clouds: `0` none .. `1` overcast. |
-| `void gdk::light::setCloudsBaked(int baked)` | `1`: the clouds are drawn once and stand still, next to free every frame. `0` (default): they move with the wind, and the camera can fly between and over them. |
-| `void gdk::light::setCloudShape(float base, float top, float softness)` | Where the layer is (m) and how it looks: `0` crisp puffs .. `1` soft banks. Default `1100, 2700, 0.3`. |
-| `void gdk::light::setCloudWind(float x, float y)` | The wind that carries moving clouds, m/s. |
-
-The clouds are drawn by the pass `sky`; a pipeline without it (`simple.json`) has only the colours. Scene objects are always in front of the clouds.
+| `void gdk::light::setProceduralSky(int on, const gdk::Vec3& zenith, const gdk::Vec3& horizon, const gdk::Vec3& sun, const gdk::Vec3& towardsSun)` | A sky made of colours (as displayed, 0..1): a gradient from the horizon up to the zenith, and the sun's disk and glow where `towardsSun` points. `0`: back to the panorama or the flat colour. |
 
 ### Object-based lights
 
