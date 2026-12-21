@@ -17,7 +17,6 @@
 #include <engine/scene/scene.h>
 #include <engine/scene/lights/lightctl.h>
 #include <engine/scene/visual/core/material.h>
-#include <engine/scene/visual/effects/gi_probe_grid.h>
 #include <engine/scene/visual/core/drawable_instance.h>
 
 #include <math.h>
@@ -1067,41 +1066,6 @@ destroy_light_slot(int lightId)
   ::data::game_object* obj = g_state.lights[lightId];
   g_state.lights[lightId] = NULL;
   destroy_light_object(obj);
-}
-
-::data::game_object*
-spawn_gi_volume_object(int objectId)
-{
-  ensure_runtime();
-  if (!valid_object_id(objectId) || g_state.scene == NULL) {
-    return NULL;
-  }
-  if (object_for(objectId) != NULL) {
-    return NULL;
-  }
-
-  char objName[64];
-  ::platf::snprintf(objName, sizeof(objName), "__gdk_gi_%d", objectId);
-
-  ::data::game_object* obj =
-    new ::data::game_object(::data::NULL_GOID,
-                          ::data::game_object::OBJTYPE_STATIC,
-                          objName);
-
-  PROPERTIES_DO_SILENT({
-    obj->set(new ::geom::transform(), true, true);
-    ::scene::visual::effects::gi_probe_grid_ctl* grid =
-      new ::scene::visual::effects::gi_probe_grid_ctl();
-    obj->set(grid, true, true);
-    obj->set_alive(true);
-    g_state.scene->add_game_object(obj);
-    g_state.scene->root_object()->add_child_node(obj);
-    g_state.scene->connect_probe_grid_ctl(obj);
-  });
-
-  g_state.objects[objectId] = obj;
-  g_state.object_owned[objectId] = true;
-  return obj;
 }
 
 ::data::game_object*

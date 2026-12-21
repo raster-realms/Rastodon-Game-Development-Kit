@@ -161,7 +161,6 @@ data::game_object* spawn_mesh_object(
 void shutdown_phys_materials();
 data::game_object* spawn_light(::scene::light::light_type type);
 void destroy_light_slot(int lightId);
-data::game_object* spawn_gi_volume_object(int objectId);
 void destroy_object_slot(int objectId);
 
 void clear_collision_events();
