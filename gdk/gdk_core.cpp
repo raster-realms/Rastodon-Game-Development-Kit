@@ -6,26 +6,23 @@
 #include <engine/engine.h>
 #include <engine/game/game.h>
 #include <engine/game/render_api.h>
-#include <platforms/gles/common/framebuffer.h>
-#include <platforms/gles/common/glstate.h>
-#include <platforms/gles/common/texture.h>
-#include <engine/math/functions.h>
-#include <engine/physics/clock.h>
-#include <engine/scene/scene.h>
-#include <engine/scene/visual/core/drawlist.h>
-#include <engine/scene/visual/debug/functions.h>
-#include <engine/scene/lights/light_culling.h>
 #include <engine/input/joystick.h>
 #include <engine/input/keyboard.h>
 #include <engine/input/mouse.h>
+#include <engine/math/functions.h>
+#include <engine/physics/clock.h>
 #include <engine/platf/desktop/platfdef.h>
 #include <engine/platf/desktop/sdldisplay.h>
-#include <engine/settings.h>
 #include <engine/rend/rend_api.h>
+#include <engine/scene/lights/light_culling.h>
+#include <engine/scene/scene.h>
+#include <engine/scene/visual/core/drawlist.h>
+#include <engine/scene/visual/debug/functions.h>
+#include <engine/settings.h>
+#include <platforms/gles/common/framebuffer.h>
 #include <platforms/gles/common/functions.h>
-#ifdef REND_HAS_DILIGENT
-#include <platforms/diligent/diligent_sdldisplay.h>
-#endif
+#include <platforms/gles/common/glstate.h>
+#include <platforms/gles/common/texture.h>
 
 #include <time.h>
 
@@ -33,14 +30,19 @@ static sdl_display* g_display = NULL;
 
 // the gdk's codes are the engine's
 static_assert((int)gdk::input::KEY_SIZE == (int)::input::keyboard::KEY_SIZE &&
-              (int)gdk::input::KEY_A == (int)::input::keyboard::KEY_A &&
-              (int)gdk::input::KEY_F1 == (int)::input::keyboard::KEY_F1 &&
-              (int)gdk::input::BUTTON_RIGHT == (int)::input::mouse::BUTTON_RIGHT &&
-              (int)gdk::input::BUTTON_SIZE == (int)::input::mouse::BUTTON_SIZE,
+                (int)gdk::input::KEY_A == (int)::input::keyboard::KEY_A &&
+                (int)gdk::input::KEY_F1 == (int)::input::keyboard::KEY_F1 &&
+                (int)gdk::input::BUTTON_RIGHT ==
+                  (int)::input::mouse::BUTTON_RIGHT &&
+                (int)gdk::input::BUTTON_SIZE ==
+                  (int)::input::mouse::BUTTON_SIZE,
               "key and mouse codes of gdk.h");
 static_assert((int)gdk::input::PAD_MAX == (int)::input::joystick::PAD_MAX &&
-              (int)gdk::input::PAD_AXES_MOST == (int)::input::joystick::PAD_AXES &&
-              (int)gdk::input::PAD_BUTTONS_MOST == (int)::input::joystick::PAD_BUTTONS, "controllers of gdk.h");
+                (int)gdk::input::PAD_AXES_MOST ==
+                  (int)::input::joystick::PAD_AXES &&
+                (int)gdk::input::PAD_BUTTONS_MOST ==
+                  (int)::input::joystick::PAD_BUTTONS,
+              "controllers of gdk.h");
 
 static int
 key_down(gdk::input::Key code)
@@ -122,9 +124,9 @@ init_gdk_runtime_state()
 
 static int
 init_gdk_platform(int width,
-                   int height,
-                   const char* title,
-                   const char* data_dir)
+                  int height,
+                  const char* title,
+                  const char* data_dir)
 {
   if (data_dir != NULL && data_dir[0] != '\0') {
     global_settings->data_dir = data_dir;
@@ -138,17 +140,11 @@ init_gdk_platform(int width,
   }
   global_settings->cpu_frame_dt = 1.0 / 60.0;
 
-  ::rend::set_backend(::rend::REND_BACKEND_OPENGL);
   ::rend::set_shader_data_dir(global_settings->data_dir.cstr());
 
   const ::structs::string window_title =
     title != NULL ? ::structs::string(title) : ::structs::string("GDK");
-#ifdef REND_HAS_DILIGENT
-  // Diligent makes the GL context and presents; the drawing is still our GL
-  g_display = new diligent_sdl_display(width, height, window_title);
-#else
-  g_display = new sdl_display((uint32)width, (uint32)height, window_title);
-#endif
+  g_display = make_sdl_display(width, height, window_title);
   g_display->init();
 
   ::gl::framebuffer::create_render_quad();
@@ -184,15 +180,17 @@ gdk::initGDKConfig(const Config* config)
   }
 
   ::structs::string assets = NULL_STR;
-  if (config != NULL && config->assetsFile != NULL && config->assetsFile[0] != '\0') {
+  if (config != NULL && config->assetsFile != NULL &&
+      config->assetsFile[0] != '\0') {
     assets = ::structs::string(config->assetsFile);
   }
 
   global_settings = new settings();
   gdk_rt::set_init_config(assets);
-  gdk_rt::state().pipeline = config != NULL && config->pipeline != NULL && config->pipeline[0] != '\0'
-                                ? ::structs::string(config->pipeline)
-                                : ::structs::string("pipelines/simple.json");
+  gdk_rt::state().pipeline =
+    config != NULL && config->pipeline != NULL && config->pipeline[0] != '\0'
+      ? ::structs::string(config->pipeline)
+      : ::structs::string("pipelines/simple.json");
 
   const int width = config != NULL && config->width > 0 ? config->width : 1280;
   const int height =
@@ -200,8 +198,7 @@ gdk::initGDKConfig(const Config* config)
   const char* title =
     config != NULL && config->title != NULL ? config->title : "GDK";
 
-  const char* dataDir =
-    config != NULL ? config->dataDir : NULL;
+  const char* dataDir = config != NULL ? config->dataDir : NULL;
   return init_gdk_platform(width, height, title, dataDir);
 }
 
@@ -329,7 +326,9 @@ gdk_rt::active_draw_ui()
 
 // frames, until stopGDK or the window is closed
 static int
-run_frames(gdk::UpdateFunction update, gdk::DrawUIFunction drawUI, gdk::LoopDelegate* delegate)
+run_frames(gdk::UpdateFunction update,
+           gdk::DrawUIFunction drawUI,
+           gdk::LoopDelegate* delegate)
 {
   if (g_display == NULL || game_instance == NULL) {
     return 0;
@@ -372,8 +371,6 @@ gdk::stopGDK(void)
   g_stop = true;
 }
 
-
-
 void
 gdk::setFullscreen(int fullscreen)
 {
@@ -381,8 +378,6 @@ gdk::setFullscreen(int fullscreen)
     g_display->toggleFullscreen(fullscreen != 0);
   }
 }
-
-
 
 void
 gdk::setPresentToDisplay(int enabled)
@@ -470,7 +465,9 @@ static const ::input::joystick::pad_state&
 pad_at(int pad)
 {
   static const ::input::joystick::pad_state none = {};
-  return pad >= 0 && pad < ::input::joystick::PAD_MAX ? ::input::joystick::pads[pad] : none;
+  return pad >= 0 && pad < ::input::joystick::PAD_MAX
+           ? ::input::joystick::pads[pad]
+           : none;
 }
 
 int
@@ -533,7 +530,10 @@ gdk::input::padButtonDown(int pad, int button)
 int
 gdk::input::padRumble(int pad, float low, float high, float seconds)
 {
-  return ::input::joystick::rumble != NULL && ::input::joystick::rumble(pad, low, high, (int)(seconds * 1000.0f)) ? 1 : 0;
+  return ::input::joystick::rumble != NULL &&
+             ::input::joystick::rumble(pad, low, high, (int)(seconds * 1000.0f))
+           ? 1
+           : 0;
 }
 
 int
@@ -615,8 +615,8 @@ map_screen_px_to_pick_px(const float screenX,
     if (imgW >= 1.0f && imgH >= 1.0f) {
       const float relX = screenX - s_pick_vp_min_x;
       const float relY = screenY - s_pick_vp_min_y;
-      outPx = ::math::fmin(
-        pickW - 1, ::math::fmax(0, (int)(relX / imgW * (float)pickW)));
+      outPx = ::math::fmin(pickW - 1,
+                           ::math::fmax(0, (int)(relX / imgW * (float)pickW)));
       outPy = ::math::fmin(
         pickH - 1,
         ::math::fmax(0, (int)((imgH - 1.0f - relY) / imgH * (float)pickH)));
@@ -636,7 +636,8 @@ map_screen_px_to_pick_px(const float screenX,
     pickW - 1, ::math::fmax(0, (int)(screenX / displayW * (float)pickW)));
   outPy = ::math::fmin(
     pickH - 1,
-    ::math::fmax(0, (int)((displayH - 1.0f - screenY) / displayH * (float)pickH)));
+    ::math::fmax(0,
+                 (int)((displayH - 1.0f - screenY) / displayH * (float)pickH)));
 }
 
 static bool
@@ -656,7 +657,8 @@ render_gpu_pick_pass()
   if (game_instance == NULL) {
     return false;
   }
-  deferred_render_ctx* graphics = as_deferred_render_ctx(game_instance->graphics);
+  deferred_render_ctx* graphics =
+    as_deferred_render_ctx(game_instance->graphics);
   ::scene::scene* scene = gdk_rt::state().scene;
   if (scene == NULL) {
     scene = ::scene::scene::active_scene;
@@ -670,8 +672,8 @@ render_gpu_pick_pass()
     return false;
   }
 
-  graphics->ensure_pick_fb_size(
-    (uint32)renderFb->getWidth(), (uint32)renderFb->getHeight());
+  graphics->ensure_pick_fb_size((uint32)renderFb->getWidth(),
+                                (uint32)renderFb->getHeight());
 
   ::gl::framebuffer* pickFb = graphics->fb_pick;
   if (pickFb == NULL) {
@@ -731,9 +733,8 @@ pick_object_from_buffers(::scene::scene* actScene,
   const int centerIdx = (cy - y0) * regionW + (cx - x0);
   if (centerIdx >= 0 && centerIdx < regionW * regionH) {
     const _size centerId = decode_pick_buffer_id(colorBuf + centerIdx * 4);
-    if (centerId != cNPOS &&
-        actScene->get_object_by_id(::data::g_object_id(centerId, actScene)) !=
-          NULL) {
+    if (centerId != cNPOS && actScene->get_object_by_id(::data::g_object_id(
+                               centerId, actScene)) != NULL) {
       bestId = centerId;
       bestDepth = (float)depthBuf[centerIdx] / 65535.0f;
       bestRing = 0.0f;
@@ -809,7 +810,8 @@ gdk::gpuPickObject(float screenX, float screenY)
       game_instance == NULL) {
     return 0;
   }
-  deferred_render_ctx* graphics = as_deferred_render_ctx(game_instance->graphics);
+  deferred_render_ctx* graphics =
+    as_deferred_render_ctx(game_instance->graphics);
   if (graphics == NULL || graphics->fb_pick == NULL) {
     return 0;
   }
@@ -861,11 +863,11 @@ gdk::gpuPickObject(float screenX, float screenY)
 
 int
 gdk::gpuPickObjectsInRect(float screenL,
-                       float screenT,
-                       float screenR,
-                       float screenB,
-                       int* outIds,
-                       int maxIds)
+                          float screenT,
+                          float screenR,
+                          float screenB,
+                          int* outIds,
+                          int maxIds)
 {
 #ifdef ENV_MODE_DEBUG
   if (outIds == NULL || maxIds < 1) {
@@ -874,7 +876,8 @@ gdk::gpuPickObjectsInRect(float screenL,
   if (!s_pick_cache_valid || game_instance == NULL) {
     return 0;
   }
-  deferred_render_ctx* graphics = as_deferred_render_ctx(game_instance->graphics);
+  deferred_render_ctx* graphics =
+    as_deferred_render_ctx(game_instance->graphics);
   if (graphics == NULL || graphics->fb_pick == NULL) {
     return 0;
   }
@@ -980,7 +983,8 @@ gdk::gpuPickWorldPos(float screenX, float screenY, gdk::Vec3& outPos)
       game_instance == NULL) {
     return 0;
   }
-  deferred_render_ctx* graphics = as_deferred_render_ctx(game_instance->graphics);
+  deferred_render_ctx* graphics =
+    as_deferred_render_ctx(game_instance->graphics);
   if (graphics == NULL || graphics->fb_pick == NULL) {
     return 0;
   }
@@ -1007,7 +1011,8 @@ gdk::gpuPickWorldPos(float screenX, float screenY, gdk::Vec3& outPos)
   }
 
   static float posBuf[cWORLD_POS_READ_DIM * cWORLD_POS_READ_DIM * 4];
-  pickFb->read_region_attachment_rgba_float(1, x0, y0, regionW, regionH, posBuf);
+  pickFb->read_region_attachment_rgba_float(
+    1, x0, y0, regionW, regionH, posBuf);
 
   bool found = false;
   int bestRing = cWORLD_POS_READ_RADIUS * cWORLD_POS_READ_RADIUS + 1;
