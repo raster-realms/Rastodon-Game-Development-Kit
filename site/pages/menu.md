@@ -5,7 +5,6 @@
 - [Loop delegate](loop-delegate.md)
 - [Scene updates](scene-updates.md)
 - [Input](input.md)
-- [Sound](sound.md)
 - [Camera](camera.md)
 - [User interface](user-interface.md)
 - [Types](types.md)
@@ -47,3 +46,7 @@
 - [Object graph file format](og-file-format.md)
 - [Object links](object-links.md)
 - [Math helpers](math-helpers.md)
+
+## Sound
+
+- [Sound](sound.md)

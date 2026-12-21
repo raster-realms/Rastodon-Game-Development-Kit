@@ -81,14 +81,16 @@ MENU = [
                    "Visual effects", "Debug draw"]),
     ("Motion", ["Collision", "Physics", "Splines", "Path followers", "Nav meshes"]),
     ("Data", ["Object graphs", "Object graph file format", "Object links", "Math helpers"]),
+    ("Sound", ["Sound"]),
 ]
 
 CARDS = {
-    "Start": "The window, the frame loop, input and the camera.",
+    "Start": "The window, the frame loop and input, and what the player sees: the camera and the user interface.",
     "Scene": "Objects, meshes, materials, textures, M3D models and animation.",
     "Rendering": "Render passes, shaders, lights, rooms and portals, particles and decals.",
     "Motion": "Collision, rigid bodies and joints, splines, path followers and nav meshes.",
     "Data": "Object graphs, links between objects, math helpers.",
+    "Sound": "Sounds and music from ogg and mp3 files: volumes, fades and pitch.",
 }
 
 INDEX = """# Rastodon GDK
