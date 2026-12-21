@@ -1093,7 +1093,7 @@ shutdown_runtime()
   for (int reader = 1; reader < MAX_GDK_OG_READERS; ++reader) {
     close_og_reader(reader);
   }
-  shutdown_phys_materials();
+  shutdown_physics();
   destroy_sun();
 
   if (g_state.scene != NULL && game_instance != NULL) {

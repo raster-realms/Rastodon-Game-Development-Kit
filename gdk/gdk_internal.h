@@ -75,9 +75,11 @@ template <int N>
 class handle_pool
 {
 public:
-  // all free (walks only the handles in use and on the stacks)
+  // all free (walks only the handles in use and on the stacks); a pool is
+  // reset before it hands out its first handle
   void reset()
   {
+    m_ready = true;
     for (int i = 0; i < m_count; ++i) {
       m_pos[m_live[i]] = 0;
     }
@@ -133,6 +135,9 @@ public:
   // still be on a stack or at a counter: it is passed by then.
   int free_handle()
   {
+    if (!m_ready) {
+      reset();
+    }
     while (m_free_count > 0) {
       const int handle = m_free[m_free_count - 1];
       if (m_pos[handle] == 0) {
@@ -149,6 +154,9 @@ public:
 
   int free_handle_from_top()
   {
+    if (!m_ready) {
+      reset();
+    }
     const int handle = free_handle_from_top_stack();
     if (handle > 0) {
       return handle;
@@ -183,6 +191,7 @@ private:
   bool m_on_stack[N];
   int m_next;     // from it up, no handle was handed out yet
   int m_next_top; // from it down, the same for the og objects
+  bool m_ready;
 };
 
 // the engine's items of one kind of handle, by handle, with their pool and
@@ -345,7 +354,9 @@ data::game_object* spawn_mesh_object(
   int objectId,
   ::scene::visual::mesh* mesh,
   data::game_object::game_obj_type objType = data::game_object::OBJTYPE_STATIC);
-void shutdown_phys_materials();
+// the physics materials deleted, and the joints forgotten (their world
+// deletes them)
+void shutdown_physics();
 data::game_object* spawn_light(::scene::light::light_type type);
 void destroy_light_slot(int lightId);
 void destroy_object_slot(int objectId);
