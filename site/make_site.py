@@ -73,7 +73,7 @@ CUTS = [
 LEFT_OUT = ["Contents", "Samples program"]
 
 MENU = [
-    ("Start", ["Scene updates", "Application lifecycle", "Loop delegate", "Init config",
+    ("Start", ["Application lifecycle", "Init config", "Loop delegate", "Scene updates",
                "Input", "Camera", "User interface"]),
     ("Scene", ["Objects", "Scene object search", "Meshes", "Materials", "Textures", "M3D loading notes",
                "Animation", "Asset resources"]),

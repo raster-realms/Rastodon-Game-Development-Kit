@@ -1,14 +1,14 @@
 ## Start
 
-- [Scene updates](scene-updates.md)
-- [Types](types.md)
 - [Application lifecycle](application-lifecycle.md)
-- [Loop delegate](loop-delegate.md)
 - [Init config](init-config.md)
-- [Log](log.md)
+- [Loop delegate](loop-delegate.md)
+- [Scene updates](scene-updates.md)
 - [Input](input.md)
 - [Camera](camera.md)
 - [User interface](user-interface.md)
+- [Types](types.md)
+- [Log](log.md)
 
 ## Scene
 
