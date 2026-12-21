@@ -5,7 +5,7 @@ A pipeline file says how each frame's picture is made. It is a `.json` file with
 - **`textures`**: the pictures the passes draw into and read from, besides the screen.
 - **`passes`**: the steps that make the picture, in the order they run.
 
-The config's `pipeline` names the file. Left empty, the GDK uses the simple pipeline built into the engine. The GDK's `pipelines` folder has `simple.json` and `deferred.json` to start from.
+The config's `pipeline` names the file. Left empty, the GDK uses the simple pipeline built into the engine. The pipelines the engine comes with, `simple.json` and `deferred.json`, are good to start from: they are in the engine's repository, in `platforms/gles/data/pipelines`, with the shaders they name in `platforms/gles/data/shaders`.
 
 A small but complete pipeline:
 
@@ -73,7 +73,6 @@ Every name, of a texture or a pass, may be there only once.
 | `lights` | Lights the scene. | `gbuffer` | `screen_albedo`, `screen_albedo2`, `default_shadow_depthmap` | `shaders`: `lights`, `shadow_mask`, `shadow_blur` |
 | `ssao` | Darkens corners and creases (ambient occlusion). | `gbuffer` | `screen_albedo`, `screen_albedo2` | `shader` |
 | `bloom` | Makes bright parts glow. | `gbuffer` | `screen_albedo`, `screen_albedo2`, `screen_bloom` | `shader` |
-| `sky` | Draws the sky's clouds. | `gbuffer` | `render_depthmap` | `shaders`: `noise`, `clouds`, `blend` |
 | `compose` | Puts it together, with exposure and gamma. | `gbuffer` | `screen_albedo`, `screen_albedo2` | `shader` |
 | `antialias` | Smooths the edges. | `compose` | `screen_albedo`, `screen_albedo2` | `shader` |
 | `display` | Shows the picture on the screen. Every pipeline needs it. | `compose` | `screen_albedo` | `shader` |
