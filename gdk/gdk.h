@@ -353,6 +353,9 @@ void setWaterPlane(int on, float level, const Vec3& colour, float clarity);
 /// (0: off, the full picture), over `fill` of the screen's width (1: all of
 /// it; less: black bars at the sides). The UI drawn over it stays sharp
 void setRetroPicture(int across, int down, float fill);
+/// with such a picture, its meshes too (1): their corners jump from one big
+/// pixel to the next and their pictures bend, as that console drew them
+void setPS1RetroMeshes(int on);
 /// the finished picture's colour tone (the UI over it keeps its colours). As
 /// it stands here it changes nothing
 struct PictureTone
@@ -996,6 +999,9 @@ float textLineHeight(int fontH);
 class Painter
 {
 public:
+  /// Where 0, 0 is on the screen for what is drawn from now on: a part of the
+  /// screen with its own interface, as in split screen. Set it back to 0, 0 after.
+  void setOrigin(float x, float y);
   /// The colour of the text drawn from now on, and of the panels.
   void setTextColor(float r, float g, float b, float a);
   void setPanelColor(float r, float g, float b, float a);
@@ -1221,6 +1227,19 @@ int padButtonCount(int pad);
 int padButtonDown(int pad, int button);
 /// 0: it can't
 int padRumble(int pad, float low, float high, float seconds);
+
+/// The fingers on a touch screen, each at a place from 0 to TOUCH_MAX - 1 that it
+/// keeps until it is lifted. The first one moves the mouse too.
+enum
+{
+  TOUCH_MAX = 10
+};
+/// 1 on a phone or a tablet: show buttons to touch
+int hasTouchScreen(void);
+int touchDown(int touch);
+/// where it is, as the mouse is told
+int touchX(int touch);
+int touchY(int touch);
 
 int keyDown(Key key);
 int mouseX(void);

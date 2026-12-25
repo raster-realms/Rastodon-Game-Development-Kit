@@ -46,6 +46,7 @@ Your own drawing functions take the painter as a parameter, `void drawHud(gdk::u
 
 | Function | Description |
 |----------|-------------|
+| `void Painter::setOrigin(float x, float y)` | Where `0, 0` is on the screen for what is drawn from now on: for a part of the screen with its own interface, as in split screen. Set it back to `0, 0` after. |
 | `void Painter::setTextColor(float r, float g, float b, float a)` | The colour of the text drawn from now on. |
 | `void Painter::setPanelColor(float r, float g, float b, float a)` | The colour of the panels drawn from now on. |
 | `void Painter::panel(float x, float y, float w, float h)` | A filled rectangle, its top left corner at `x`, `y`. |

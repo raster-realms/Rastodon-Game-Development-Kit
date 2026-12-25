@@ -10,6 +10,8 @@ namespace {
 static ::math::vec4 g_textColor(0.92f, 0.94f, 0.98f, 1.0f);
 static ::math::vec4 g_panelColor(0.08f, 0.09f, 0.12f, 0.82f);
 
+static ::math::vec2 g_origin(0.0f, 0.0f);
+
 static const float UI_LINE_HEIGHT = 1.35f;
 
 static ::ui::ui*
@@ -57,6 +59,12 @@ gdk::ui::Painter::setTextColor(float r, float g, float b, float a)
 }
 
 void
+gdk::ui::Painter::setOrigin(float x, float y)
+{
+  g_origin = ::math::vec2(x, y);
+}
+
+void
 gdk::ui::Painter::setPanelColor(float r, float g, float b, float a)
 {
   g_panelColor = ::math::vec4(r, g, b, a);
@@ -74,7 +82,7 @@ gdk::ui::Painter::panel(const float x, const float y, const float w, const float
   ui->setDrawAbsoluteBounds(
     ::math::vec4(0.0f, 0.0f, ui->getScreenDim(0), ui->getScreenDim(1)));
   ui->drawQuad(::math::vec2(w, h),
-               ::math::vec2(x, y),
+               ::math::vec2(g_origin.x + x, g_origin.y + y),
                ::math::vec3(0.0f),
                ::ui::ui::DRAWMODE_SOLIDBOX);
 }
@@ -92,7 +100,7 @@ gdk::ui::Painter::line(const float x, const float y, const float w)
   ui->setDrawAbsoluteBounds(
     ::math::vec4(0.0f, 0.0f, ui->getScreenDim(0), ui->getScreenDim(1)));
   ui->drawQuad(::math::vec2(w, 1.0f),
-               ::math::vec2(x, y),
+               ::math::vec2(g_origin.x + x, g_origin.y + y),
                ::math::vec3(0.0f),
                ::ui::ui::DRAWMODE_SOLIDBOX);
 }
@@ -110,8 +118,8 @@ gdk::ui::Painter::text(const float x, const float y, const float boxW, const int
   ui->setDrawAbsoluteBounds(
     ::math::vec4(0.0f, 0.0f, ui->getScreenDim(0), ui->getScreenDim(1)));
   ui->drawString(::structs::string(text),
-                 ::math::vec2(x, y),
-                 ::math::vec2(x + boxW, y),
+                 ::math::vec2(g_origin.x + x, g_origin.y + y),
+                 ::math::vec2(g_origin.x + x + boxW, g_origin.y + y),
                  map_align(align),
                  fontH,
                  UI_LINE_HEIGHT);
@@ -135,7 +143,7 @@ gdk::ui::Painter::image(int texture, const float x, const float y, const float w
   ui->m_force_render = true; // (drawn now, with this image bound)
   // (textures load bottom row first: v runs up the image)
   ui->setUVs(::math::vec2(0.0f, 1.0f), ::math::vec2(1.0f, 1.0f), ::math::vec2(0.0f, 0.0f), ::math::vec2(1.0f, 0.0f));
-  ui->drawQuad(::math::vec2(w, h), ::math::vec2(x, y), ::math::vec3(0.0f), ::ui::ui::DRAWMODE_IMAGE);
+  ui->drawQuad(::math::vec2(w, h), ::math::vec2(g_origin.x + x, g_origin.y + y), ::math::vec3(0.0f), ::ui::ui::DRAWMODE_IMAGE);
   ui->m_force_render = false;
   ui->unbindImage(tex->id());
 }

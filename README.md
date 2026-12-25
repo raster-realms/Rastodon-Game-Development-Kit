@@ -102,35 +102,37 @@ rastodon_copy_runtime_dlls(my_game)
 ```cpp
 #include <gdk/gdk.h>
 
+using namespace gdk;
+
 static int cube = 0;
 static float seconds = 0.0f;
 
 void update(float dt)
 {
   seconds += dt;
-  gdk::object::rotateObject(cube, gdk::Vec3(0.0f, seconds, seconds * 0.5f));
-  if (gdk::input::keyDown(gdk::input::KEY_ESCAPE)) {
-    gdk::stopGDK();
+  object::rotateObject(cube, Vec3(0.0f, seconds, seconds * 0.5f));
+  if (input::keyDown(input::KEY_ESCAPE)) {
+    stopGDK();
   }
 }
 
 int main()
 {
-  if (!gdk::initGDK(1280, 720, "My Game")) {
+  if (!initGDK(1280, 720, "My Game")) {
     return -1;
   }
-  const int mesh = gdk::mesh::createMeshCube(1.0f);
-  const int red = gdk::material::createMaterial("red");
-  gdk::material::setMaterialColor(red, gdk::Vec4(0.9f, 0.2f, 0.2f, 1.0f));
-  gdk::material::setMeshMaterial(mesh, red);
-  cube = gdk::object::allocObjectId();
-  gdk::object::createObject(cube, mesh);
-  gdk::light::createSun();
-  gdk::light::setSunDirection(gdk::Vec3(-0.4f, -1.0f, -0.6f));
-  gdk::positionCamera(gdk::Vec3(0.0f, 1.5f, 4.0f));
-  gdk::pointCamera(gdk::Vec3(0.0f, 0.0f, 0.0f));
-  gdk::runGDK(update);
-  gdk::closeGDK();
+  const int cubeMesh = mesh::createMeshCube(1.0f);
+  const int red = material::createMaterial("red");
+  material::setMaterialColor(red, Vec4(0.9f, 0.2f, 0.2f, 1.0f));
+  material::setMeshMaterial(cubeMesh, red);
+  cube = object::allocObjectId();
+  object::createObject(cube, cubeMesh);
+  light::createSun();
+  light::setSunDirection(Vec3(-0.4f, -1.0f, -0.6f));
+  positionCamera(Vec3(0.0f, 1.5f, 4.0f));
+  pointCamera(Vec3(0.0f, 0.0f, 0.0f));
+  runGDK(update);
+  closeGDK();
   return 0;
 }
 ```

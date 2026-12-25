@@ -28,8 +28,15 @@ endif()
 file(GLOB GDK_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/gdk/*.cpp)
 add_library(gdk STATIC ${GDK_SOURCES})
 target_include_directories(gdk PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-# the engine with its checks in a Debug build, without them otherwise
-target_link_libraries(gdk PUBLIC $<IF:$<CONFIG:Debug>,rastodon_debug,rastodon>)
+# the tools (tools/README.md): cmake -S . -B build -DRASTODON_TOOLS=ON
+option(RASTODON_TOOLS "Build the GDK's tools" OFF)
+# the engine with its checks in a Debug build, without them otherwise; the tools
+# always have the one with them, for its debug lines
+target_link_libraries(gdk PUBLIC $<IF:$<OR:$<CONFIG:Debug>,$<BOOL:${RASTODON_TOOLS}>>,rastodon_debug,rastodon>)
 # inside the GDK its types turn into the engine's math and back; a game gets the
 # plain types, or its own conversions (GDK_USER_CONFIG, see gdk/gdk_types.h)
 target_compile_definitions(gdk PRIVATE "GDK_USER_CONFIG=<gdk/gdk_engine_types.h>")
+
+if (RASTODON_TOOLS)
+  add_subdirectory(tools)
+endif()

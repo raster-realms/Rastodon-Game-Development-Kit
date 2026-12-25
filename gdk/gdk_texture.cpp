@@ -357,6 +357,14 @@ gdk::light::setRetroPicture(int across, int down, float fill)
 }
 
 void
+gdk::light::setPS1RetroMeshes(int on)
+{
+  if (global_settings != NULL) {
+    global_settings->rendering.retro_meshes = on != 0;
+  }
+}
+
+void
 gdk::light::setPictureBlur(float amount)
 {
   if (global_settings != NULL) {

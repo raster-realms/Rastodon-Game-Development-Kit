@@ -9,9 +9,9 @@
 #include <engine/input/joystick.h>
 #include <engine/input/keyboard.h>
 #include <engine/input/mouse.h>
+#include <engine/input/touch.h>
 #include <engine/math/functions.h>
 #include <engine/physics/clock.h>
-#include <engine/platf/desktop/platfdef.h>
 #include <engine/platf/display.h>
 #include <engine/rend/rend_api.h>
 #include <engine/scene/lights/light_culling.h>
@@ -25,6 +25,7 @@
 #include <platforms/gles/common/texture.h>
 
 #include <time.h>
+
 
 static platf::display* g_display = NULL;
 
@@ -324,6 +325,37 @@ gdk_rt::active_draw_ui()
   return g_draw_ui;
 }
 
+// what the frames of runGDK call
+struct frame_loop
+{
+  gdk::UpdateFunction update = NULL;
+  gdk::DrawUIFunction draw_ui = NULL;
+  gdk::LoopDelegate* delegate = NULL;
+  bool ended = false; // the window was closed, or the game ended by itself
+};
+static frame_loop g_loop;
+
+// one frame; false after the last one
+static bool
+run_frame()
+{
+  if (g_display->isClosed()) {
+    g_loop.ended = true;
+    return false;
+  }
+  g_update = g_loop.update;
+  g_draw_ui = g_loop.draw_ui;
+  bind_loop_hooks(g_loop.delegate);
+  const bool running = game_instance->update();
+  bind_loop_hooks(NULL);
+  g_update = NULL;
+  g_draw_ui = NULL;
+  if (!running) {
+    g_loop.ended = true;
+  }
+  return running && !g_stop;
+}
+
 // frames, until stopGDK or the window is closed
 static int
 run_frames(gdk::UpdateFunction update,
@@ -333,21 +365,17 @@ run_frames(gdk::UpdateFunction update,
   if (g_display == NULL || game_instance == NULL) {
     return 0;
   }
+  const frame_loop outer = g_loop; // (a loop started inside another's frame)
+  g_loop.update = update;
+  g_loop.draw_ui = drawUI;
+  g_loop.delegate = delegate;
+  g_loop.ended = false;
   g_stop = false;
-  while (!g_stop) {
-    if (g_display->isClosed()) {
-      return 0;
-    }
-    g_update = update;
-    g_draw_ui = drawUI;
-    bind_loop_hooks(delegate);
-    const bool running = game_instance->update();
-    bind_loop_hooks(NULL);
-    g_update = NULL;
-    g_draw_ui = NULL;
-    if (!running) {
-      return 0;
-    }
+  g_display->run(run_frame);
+  const bool ended = g_loop.ended;
+  g_loop = outer;
+  if (ended) {
+    return 0;
   }
   g_stop = false;
   return 1;
@@ -534,6 +562,30 @@ gdk::input::padRumble(int pad, float low, float high, float seconds)
              ::input::joystick::rumble(pad, low, high, (int)(seconds * 1000.0f))
            ? 1
            : 0;
+}
+
+int
+gdk::input::hasTouchScreen(void)
+{
+  return ::input::touch::screen ? 1 : 0;
+}
+
+int
+gdk::input::touchDown(int touch)
+{
+  return touch >= 0 && touch < TOUCH_MAX && ::input::touch::fingers[touch].down ? 1 : 0;
+}
+
+int
+gdk::input::touchX(int touch)
+{
+  return touchDown(touch) ? ::input::touch::fingers[touch].x : 0;
+}
+
+int
+gdk::input::touchY(int touch)
+{
+  return touchDown(touch) ? ::input::touch::fingers[touch].y : 0;
 }
 
 int

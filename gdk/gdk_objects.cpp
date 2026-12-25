@@ -322,7 +322,7 @@ gdk::object::objectPropVec(int object, const char* key, const gdk::Vec3& def)
   ::math::vec3 res;
   return value != NULL && value->type() == ::data::json::value::TYPE_ARRAY &&
              ::data::json::parse<::math::vec3>(value, &res)
-           ? res
+           ? gdk::Vec3(res.x, res.y, res.z)
            : def;
 }
 
