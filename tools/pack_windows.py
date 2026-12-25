@@ -2,8 +2,9 @@
 
     python tools/pack_windows.py [--engine <folder>]
 
-Makes dist/rastodon-tools-windows-x64.zip: unpack it anywhere and start
-m3d_viewer.exe. Nothing has to be installed first; the C++ runtime is built in.
+Makes dist/rastodon-tools-<version>-windows-x64.zip, with the version in the
+file VERSION: unpack it anywhere and start m3d_viewer.exe. Nothing has to be
+installed first; the C++ runtime is built in.
 
 Needs Visual Studio (2019 or newer) with C++ and Python. The engine is the
 rastodon folder in the repository, or the one named with --engine. What it builds
@@ -21,10 +22,12 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
 BUILD = os.path.join(DIST, "build")
-NAME = "rastodon-tools-windows-x64"
+with open(os.path.join(ROOT, "VERSION")) as f:
+    VERSION = f.read().strip()
+NAME = "rastodon-tools-%s-windows-x64" % VERSION
 TOOLS = ["m3d_viewer"]
 
-README = """Rastodon GDK tools for Windows
+README = """Rastodon GDK tools for Windows, version %s
 
 m3d_viewer.exe   shows .m3d models, one or a whole folder of them: their
                  materials, textures, animations, bones and size.
@@ -108,7 +111,7 @@ def pack(engine):
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in files:
             z.write(f, NAME + "/" + os.path.basename(f))
-        z.writestr(NAME + "/README.txt", README.replace("\n", "\r\n"))
+        z.writestr(NAME + "/README.txt", (README % VERSION).replace("\n", "\r\n"))
         for name, text in sorted(licences(engine).items()):
             z.writestr(NAME + "/licences/" + name, text)
     with zipfile.ZipFile(out) as z:

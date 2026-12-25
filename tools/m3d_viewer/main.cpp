@@ -47,6 +47,6 @@ main(int argc, char** argv)
 {
   static M3dViewer viewer;
   editorCore::EditorHostDesc desc;
-  desc.title = "M3D Viewer";
+  desc.title = "M3D Viewer " TOOLS_VERSION;
   return editorCore::editorHostRun(argc, argv, desc, viewer);
 }

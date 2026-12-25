@@ -6,10 +6,14 @@
 They need the engine's GLES platform, on a desktop: they draw with OpenGL in an
 SDL window. A game made with them beside it can still use another platform.
 
-To build them on Windows and pack them into `dist/rastodon-tools-windows-x64.zip`,
+To build them on Windows and pack them into `dist/rastodon-tools-<version>-windows-x64.zip`,
 which runs on any computer (`--engine <folder>` if the engine isn't in `rastodon/`):
 
     python tools/pack_windows.py
+
+A new version: change the number in `VERSION`, write what is new on top of
+`CHANGELOG.md`, commit, pack, and put the zip on a GitHub release with the tag
+`v<version>`. The viewer has the version in its window's title.
 
 ## M3D viewer
 

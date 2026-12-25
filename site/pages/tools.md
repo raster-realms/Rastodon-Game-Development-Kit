@@ -92,7 +92,7 @@ cmake --build build --config Release --target m3d_viewer
 
 They draw with OpenGL in a desktop window. The game you make with them can still run in the browser or on Android.
 
-To build them on Windows and pack them into a zip that runs on any computer, `dist/rastodon-tools-windows-x64.zip`:
+To build them on Windows and pack them into a zip that runs on any computer, `dist/rastodon-tools-<version>-windows-x64.zip`:
 
 ```
 python tools/pack_windows.py
