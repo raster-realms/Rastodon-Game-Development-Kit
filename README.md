@@ -7,24 +7,25 @@
 
 # Rastodon GDK
 
-If you wish to contribute, write to [team@raster-realms.com](mailto:team@raster-realms.com).
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/O5V42B9WB4)
-
 The **Rastodon GDK** (Game Development Kit) is the open source kit for making games, small game prototypes, or other rasterized graphical applications. It runs on Rastodon, a feature rich, simple and robust game engine for desktop, web and mobile, by [Raster Realms](https://raster-realms.com/).
 
 The GDK is inspired by projects like [Dark GDK](https://moddb.fandom.com/wiki/Dark_GDK): a game is plain function calls on objects you refer to by integer handles, with no framework to learn first.
 
 The GDK is what a game is written against. The Rastodon engine under it is closed source for now and comes as a built library; it may become open source too at some point. We need to break it down into components first, and have each component be delivered separately.
 
-Feedback and support are appreciated. Tell us what you make with it, what is missing and what gets in your way, in the [issues](https://github.com/raster-realms/Rastodon-Game-Development-Kit/issues). And if you like the work, you can support it on Ko-fi.
+Feedback and support are appreciated. Tell us what you make with it, what is missing and what gets in your way, in the [issues](https://github.com/raster-realms/Rastodon-Game-Development-Kit/issues). And if you like the work, you can support it:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/O5V42B9WB4)
+
+If you wish to contribute as a developer, write to [team@raster-realms.com](mailto:team@raster-realms.com).
+
 
 **[Read the manual](https://raster-realms.github.io/Rastodon-Game-Development-Kit/)**: every part of the GDK, with examples.
 
 ## Platforms
 
-| Platform           | Draws with  | Built with                           |
-| ------------------ | ----------- | ------------------------------------ |
+| Platform             | Draws with  | Built with                           |
+| -------------------- | ----------- | ------------------------------------ |
 | 🪟 Windows            | OpenGL      | Visual Studio 2019 or newer          |
 | 🐧 Linux              | OpenGL      | GCC or Clang                         |
 | 🌐 The browser        | WebGL 2     | [Emscripten](https://emscripten.org) |
