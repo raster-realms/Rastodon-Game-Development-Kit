@@ -10,6 +10,7 @@ The pages:
     pages/menu.md      the sidebar: "## " a group, "- [Title](page.md)" its pages, in order
     pages/index.md     the start page
     pages/<page>.md    the others; the first "# " line is the page's title
+    pages/img/         their pictures
 
 Links between pages are to the .md files ([Materials](materials.md#some-heading)),
 so they also work where the markdown itself is shown. A paragraph of nothing but
@@ -353,6 +354,7 @@ def build(out):
     write(os.path.join(out, ".nojekyll"), "")
     for f in COPIED:
         shutil.copyfile(os.path.join(HERE, f), os.path.join(out, f))
+    shutil.copytree(os.path.join(PAGES, "img"), os.path.join(out, "img"), dirs_exist_ok=True)
     print("%s: %d pages, %d functions" % (out, len(pages) + 1, len(every)))
 
 
@@ -604,6 +606,7 @@ h2{font-size:24px;margin:38px 0 10px;padding-top:6px;border-top:1px solid var(--
 h3{font-size:19px;margin:28px 0 8px}
 h4{font-size:16px;margin:20px 0 6px}
 #md-doc h1+p{font-size:18px}
+#md-doc img{display:block;max-width:100%;border:1px solid var(--edge);border-radius:6px}
 .hash{margin-left:8px;color:var(--dim);text-decoration:none;opacity:0;font-weight:400}
 h1:hover .hash,h2:hover .hash,h3:hover .hash,h4:hover .hash{opacity:1}
 a{color:var(--leaf)}

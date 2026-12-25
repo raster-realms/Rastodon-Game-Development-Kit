@@ -23,6 +23,7 @@ source for now and comes as built libraries; it may become open source later.
 - **[Motion](collision.md)** Collision, rigid bodies and joints, splines, path followers and nav meshes.
 - **[Data](object-graphs.md)** Object graphs, links between objects, math helpers.
 - **[Sound](sound.md)** Sounds and music from ogg and mp3 files: volumes, fades and pitch.
+- **[Tools](tools.md)** Easily build custom editors for your game on the editor core: the window, camera, file browser, themes and material editor are ready. And a viewer for M3D models, made with it.
 
 ## Good for AI agents
 

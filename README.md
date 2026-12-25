@@ -7,6 +7,10 @@
 
 # Rastodon GDK
 
+If you wish to contribute, write to [team@raster-realms.com](mailto:team@raster-realms.com).
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/O5V42B9WB4)
+
 The **Rastodon GDK** (Game Development Kit) is the open source kit for making games, small game prototypes, or other rasterized graphical applications. It runs on Rastodon, a feature rich, simple and robust game engine for desktop, web and mobile, by [Raster Realms](https://raster-realms.com/).
 
 The GDK is inspired by projects like [Dark GDK](https://moddb.fandom.com/wiki/Dark_GDK): a game is plain function calls on objects you refer to by integer handles, with no framework to learn first.
@@ -17,6 +21,16 @@ Feedback and support are appreciated. Tell us what you make with it, what is mis
 
 **[Read the manual](https://raster-realms.github.io/Rastodon-Game-Development-Kit/)**: every part of the GDK, with examples.
 
+## Platforms
+
+| Platform           | Draws with  | Built with                           |
+| ------------------ | ----------- | ------------------------------------ |
+| 🪟 Windows            | OpenGL      | Visual Studio 2019 or newer          |
+| 🐧 Linux              | OpenGL      | GCC or Clang                         |
+| 🌐 The browser        | WebGL 2     | [Emscripten](https://emscripten.org) |
+| 🤖 Android 8 or newer | OpenGL ES 3 | the Android NDK                      |
+
+A game's code is the same on all of them. How to build for the browser and Android is in the [engine's repository](https://github.com/raster-realms/Rastodon-Game-Engine/blob/main/platforms/README.md).
 
 ## How it fits together
 
@@ -25,27 +39,6 @@ Feedback and support are appreciated. Tell us what you make with it, what is mis
 - **Its types** (`gdk/gdk_types.h`): `gdk::Vec2`, `Vec3`, `Vec4`, `Quat` and `Basis`, plain floats with nothing included, so a game can keep the math it likes beside them.
 - **The manual** (`site/pages/`, [read it online](https://raster-realms.github.io/Rastodon-Game-Development-Kit/)): a page per part of the GDK, in markdown, made into a website on every push.
 
-## Your own math
-
-Conversions to your math can be added inside the GDK's types, with no cost at run time. Put them in a header of your own and name it with the compile definition `GDK_USER_CONFIG`, so that a newer GDK does not overwrite them. For glm:
-
-```cpp
-// my_gdk_config.h
-#include <glm/glm.hpp>
-#define GDK_VEC3_EXTRA                                     \
-  Vec3(const glm::vec3& v) : x(v.x), y(v.y), z(v.z) {}      \
-  operator glm::vec3() const { return glm::vec3(x, y, z); }
-```
-
-```cmake
-target_compile_definitions(my_game PRIVATE GDK_USER_CONFIG="my_gdk_config.h")
-```
-
-Then `gdk::object::positionObject(ship, glm::vec3(1, 2, 3))` works, and `glm::vec3 p = gdk::object::objectPosition(ship);` too. `GDK_VEC2_EXTRA`, `GDK_VEC4_EXTRA`, `GDK_QUAT_EXTRA` and `GDK_BASIS_EXTRA` do the same for the other types.
-
-## Style
-
-Types are `ClassName`, functions and fields `methodName`, namespaces lowercase, constants `UPPER_CASE`.
 
 ## Good for AI agents or learning how to code
 
@@ -57,23 +50,24 @@ Back in the day, we used DarkGDK to learn how a game works - the loop, inputs, o
 
 ## Features
 
-- **Scenes and objects**: make, find, move, turn and scale objects; group them into scenes saved as files, and link them to each other.
-- **Models**: load `.m3d` models, or make your own from triangles; change their vertices while the game runs.
-- **Animation**: skeletal animation of models, with clips to play, loop and blend.
-- **Materials, textures and shaders**: materials from JSON, your own shaders in GLSL or Slang.
-- **Lighting**: point, spot and sun lights with shadows.
-- **Sky and water**: a sky picture or a procedural sky with a sun; a water plane that reflects it.
-- **The picture**: render pipelines in JSON (comes with a differed one, and a simple one). You can define your own passes and create custom pipelines.
-- **Effects**: particles, trails, billboards and decals.
-- **Physics**: rigid bodies, forces and joints.
-- **Collision**: colliders, collision events, ray casts and queries for what is inside a sphere or a box.
-- **Movement**: splines, objects that follow paths, and navigation meshes to find a way across a level.
-- **Visibility**: rooms and portals, so only what can be seen is drawn.
-- **Input**: keyboard, mouse and game pads.
-- **Tools for making it**: debug lines and shapes, and picking objects with the mouse.
-- **Your own user interface**: draw it in a function of yours each frame.
+- 🎬 **Scenes and objects**: make, find, move, turn and scale objects; group them into scenes saved as files, and link them to each other.
+- 🧊 **Models**: load `.m3d` models, or make your own from triangles; change their vertices while the game runs.
+- 🏃 **Animation**: skeletal animation of models, with clips to play, loop and blend.
+- 🎨 **Materials, textures and shaders**: materials from JSON, your own shaders in GLSL or Slang.
+- 💡 **Lighting**: point, spot and sun lights with shadows.
+- 🌊 **Sky and water**: a sky picture or a procedural sky with a sun; a water plane that reflects it.
+- 🖼️ **The picture**: render pipelines in JSON (comes with a differed one, and a simple one). You can define your own passes and create custom pipelines.
+- ✨ **Effects**: particles, trails, billboards and decals.
+- 🧲 **Physics**: rigid bodies, forces and joints.
+- 💥 **Collision**: colliders, collision events, ray casts and queries for what is inside a sphere or a box.
+- 🧭 **Movement**: splines, objects that follow paths, and navigation meshes to find a way across a level.
+- 🚪 **Visibility**: rooms and portals, so only what can be seen is drawn.
+- 🎮 **Input**: keyboard, mouse, game pads and touch.
+- 🧰 **Your own editors, easily**: build custom tools for your game with the editor core, such as a level, track or particle editor. The window, camera, file browser, themes and material editor are ready; you write only what is special in yours. See [Tools](#tools).
+- 🛠️ **Tools for making it**: debug lines and shapes, and picking objects with the mouse.
+- 🔘 **Your own user interface**: draw it in a function of yours each frame.
 
-## Your first game
+## Your first GDK game
 
 On Windows you need Visual Studio (2019 or newer) and CMake; the engine brings SDL2 and GLEW with it. On Linux, SDL2, GLEW and PulseAudio come from the system's packages.
 
@@ -146,6 +140,64 @@ build\Release\my_game.exe
 ```
 
 A red cube turns in the sunlight; Escape ends it. Everything the engine needs to draw is built into it, so there is no data folder to copy yet. Your own models, textures and sounds go in one, see [Init config](https://raster-realms.github.io/Rastodon-Game-Development-Kit/init-config.html). The [manual](https://raster-realms.github.io/Rastodon-Game-Development-Kit/) goes on from here, starting with the [Application lifecycle](https://raster-realms.github.io/Rastodon-Game-Development-Kit/application-lifecycle.html).
+
+## Tools
+
+### Easily build your own tools
+
+**Every game needs its own editor, and with the editor core you can have one running in under 25 lines**: a level editor, a track editor, a particle editor, whatever your game needs. It brings what every editor has to have, so you write only what is special in yours:
+
+- a window with your game's scene, and [Dear ImGui](https://github.com/ocornut/imgui) over it for the panels
+- an orbiting camera, a file browser, icons and colour themes
+- ready editors for materials and asset lists
+
+An editor is one class with the moments it needs:
+
+```cpp
+class MyEditor : public editorCore::EditorHostDelegate
+{
+public:
+  void init() override { gdk::light::createSun(); }
+  void drawUi() override
+  {
+    ImGui::Begin("My editor");
+    ImGui::TextUnformatted("Hello");
+    ImGui::End();
+  }
+};
+```
+
+The whole example, with its `CMakeLists.txt`, is in the manual: [Tools](https://raster-realms.github.io/Rastodon-Game-Development-Kit/tools.html#build-your-own-editor).
+
+### M3D viewer
+
+Made with the editor core, and an example of what it can do. It shows `.m3d` models, one or a whole folder of them: their materials, textures, animations, bones and size. [How to build and use it](https://raster-realms.github.io/Rastodon-Game-Development-Kit/tools.html).
+
+![The M3D viewer: a folder of models, and the one chosen](site/pages/img/m3d_viewer.png)
+
+![The M3D viewer: a model's material](site/pages/img/m3d_viewer_materials.png)
+
+## Your own math
+
+Conversions to your math can be added inside the GDK's types, with no cost at run time. Put them in a header of your own and name it with the compile definition `GDK_USER_CONFIG`, so that a newer GDK does not overwrite them. For glm:
+
+```cpp
+// my_gdk_config.h
+#include <glm/glm.hpp>
+#define GDK_VEC3_EXTRA                                     \
+  Vec3(const glm::vec3& v) : x(v.x), y(v.y), z(v.z) {}      \
+  operator glm::vec3() const { return glm::vec3(x, y, z); }
+```
+
+```cmake
+target_compile_definitions(my_game PRIVATE GDK_USER_CONFIG="my_gdk_config.h")
+```
+
+Then `gdk::object::positionObject(ship, glm::vec3(1, 2, 3))` works, and `glm::vec3 p = gdk::object::objectPosition(ship);` too. `GDK_VEC2_EXTRA`, `GDK_VEC4_EXTRA`, `GDK_QUAT_EXTRA` and `GDK_BASIS_EXTRA` do the same for the other types.
+
+## Style
+
+Types are `ClassName`, functions and fields `methodName`, namespaces lowercase, constants `UPPER_CASE`.
 
 ## Licence
 

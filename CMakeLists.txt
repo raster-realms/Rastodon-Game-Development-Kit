@@ -31,9 +31,14 @@ add_library(gdk STATIC ${GDK_SOURCES})
 target_include_directories(gdk PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # the tools (tools/README.md): cmake -S . -B build -DRASTODON_TOOLS=ON
 option(RASTODON_TOOLS "Build the GDK's tools" OFF)
-# the engine with its checks in a Debug build, without them otherwise; the tools
-# always have the one with them, for its debug lines
-target_link_libraries(gdk PUBLIC $<IF:$<OR:$<CONFIG:Debug>,$<BOOL:${RASTODON_TOOLS}>>,rastodon_debug,rastodon>)
+# the engine for this platform: the browser and Android have their own
+set(RASTODON_ENGINE rastodon)
+if (EMSCRIPTEN OR ANDROID)
+  set(RASTODON_ENGINE rastodon_es3)
+endif()
+# with its checks in a Debug build, without them otherwise; the tools always have
+# the one with them, for its debug lines
+target_link_libraries(gdk PUBLIC $<IF:$<OR:$<CONFIG:Debug>,$<BOOL:${RASTODON_TOOLS}>>,${RASTODON_ENGINE}_debug,${RASTODON_ENGINE}>)
 # inside the GDK its types turn into the engine's math and back; a game gets the
 # plain types, or its own conversions (GDK_USER_CONFIG, see gdk/gdk_types.h)
 target_compile_definitions(gdk PRIVATE "GDK_USER_CONFIG=<gdk/gdk_engine_types.h>")
