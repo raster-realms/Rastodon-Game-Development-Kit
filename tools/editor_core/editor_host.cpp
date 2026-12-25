@@ -1,7 +1,6 @@
 #include "./editor_host.h"
 #include "./imgui_overlay.h"
 
-#include <engine/conf.h>
 #include <engine/engine.h>
 #include <engine/game/game.h>
 #include <platforms/gles/desktop/sdldisplay.h>

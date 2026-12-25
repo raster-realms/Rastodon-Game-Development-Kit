@@ -7,7 +7,8 @@ cmake_minimum_required(VERSION 3.16)
 #   rastodon_copy_runtime_dlls(my_game)   # Windows: SDL2.dll and glew32.dll beside it
 #
 # The engine is the rastodon submodule (git submodule update --init), or the
-# folder named with -DRASTODON_DIR=<folder>.
+# folder named with -DRASTODON_DIR=<folder>. -DRASTODON_PROFILING=OFF leaves out
+# the timing of a frame's steps (gdk::debug::getStats then has nothing to tell).
 
 project(rastodon_gdk CXX)
 

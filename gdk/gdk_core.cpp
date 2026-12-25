@@ -5,6 +5,7 @@
 
 #include <engine/engine.h>
 #include <engine/game/game.h>
+#include <engine/game/picking.h>
 #include <engine/game/render_api.h>
 #include <engine/input/joystick.h>
 #include <engine/input/keyboard.h>
@@ -14,14 +15,10 @@
 #include <engine/physics/clock.h>
 #include <engine/platf/display.h>
 #include <engine/rend/rend_api.h>
-#include <engine/scene/lights/light_culling.h>
 #include <engine/scene/scene.h>
-#include <engine/scene/visual/core/drawlist.h>
-#include <engine/scene/visual/debug/functions.h>
 #include <engine/settings.h>
 #include <platforms/gles/common/framebuffer.h>
 #include <platforms/gles/common/functions.h>
-#include <platforms/gles/common/glstate.h>
 #include <platforms/gles/common/texture.h>
 
 #include <time.h>
@@ -621,296 +618,29 @@ gdk::input::mouseWheelY(void)
   return ::input::mouse::wheel_y;
 }
 
-namespace {
-
-static const int cPICK_SEARCH_RADIUS = 18;
-static const float cPICK_DEPTH_SLACK = 0.003f;
-static const int cPICK_READ_DIM = cPICK_SEARCH_RADIUS * 2 + 1;
-static const int cWORLD_POS_READ_RADIUS = 6;
-static const int cWORLD_POS_READ_DIM = cWORLD_POS_READ_RADIUS * 2 + 1;
-
-static float s_pick_vp_min_x = 0.0f;
-static float s_pick_vp_min_y = 0.0f;
-static float s_pick_vp_max_x = 0.0f;
-static float s_pick_vp_max_y = 0.0f;
-static bool s_pick_vp_valid = false;
-static bool s_pick_cache_valid = false;
-
-static _size
-decode_pick_buffer_id(const GLubyte* pixel)
-{
-  const _size encoded =
-    ((_size)pixel[0] << 16) | ((_size)pixel[1] << 8) | (_size)pixel[2];
-  if (encoded == 0) {
-    return cNPOS;
-  }
-  return encoded - 1;
-}
-
-static void
-map_screen_px_to_pick_px(const float screenX,
-                         const float screenY,
-                         const int pickW,
-                         const int pickH,
-                         int& outPx,
-                         int& outPy)
-{
-  outPx = 0;
-  outPy = 0;
-  if (pickW < 1 || pickH < 1) {
-    return;
-  }
-
-  if (s_pick_vp_valid) {
-    const float imgW = s_pick_vp_max_x - s_pick_vp_min_x;
-    const float imgH = s_pick_vp_max_y - s_pick_vp_min_y;
-    if (imgW >= 1.0f && imgH >= 1.0f) {
-      const float relX = screenX - s_pick_vp_min_x;
-      const float relY = screenY - s_pick_vp_min_y;
-      outPx = ::math::fmin(pickW - 1,
-                           ::math::fmax(0, (int)(relX / imgW * (float)pickW)));
-      outPy = ::math::fmin(
-        pickH - 1,
-        ::math::fmax(0, (int)((imgH - 1.0f - relY) / imgH * (float)pickH)));
-      return;
-    }
-  }
-
-  if (game_instance == NULL || game_instance->display == NULL) {
-    return;
-  }
-  const float displayW = (float)game_instance->display->width();
-  const float displayH = (float)game_instance->display->height();
-  if (displayW < 1.0f || displayH < 1.0f) {
-    return;
-  }
-  outPx = ::math::fmin(
-    pickW - 1, ::math::fmax(0, (int)(screenX / displayW * (float)pickW)));
-  outPy = ::math::fmin(
-    pickH - 1,
-    ::math::fmax(0,
-                 (int)((displayH - 1.0f - screenY) / displayH * (float)pickH)));
-}
-
-static bool
-screen_in_pick_viewport(const float screenX, const float screenY)
-{
-  if (!s_pick_vp_valid) {
-    return true;
-  }
-  return screenX >= s_pick_vp_min_x && screenX < s_pick_vp_max_x &&
-         screenY >= s_pick_vp_min_y && screenY < s_pick_vp_max_y;
-}
-
-static bool
-render_gpu_pick_pass()
-{
-#ifdef ENV_MODE_DEBUG
-  if (game_instance == NULL) {
-    return false;
-  }
-  deferred_render_ctx* graphics =
-    as_deferred_render_ctx(game_instance->graphics);
-  ::scene::scene* scene = gdk_rt::state().scene;
-  if (scene == NULL) {
-    scene = ::scene::scene::active_scene;
-  }
-  if (graphics == NULL || scene == NULL || scene->active_camera == NULL) {
-    return false;
-  }
-
-  ::gl::framebuffer* renderFb = graphics->fb_render;
-  if (renderFb == NULL) {
-    return false;
-  }
-
-  graphics->ensure_pick_fb_size((uint32)renderFb->getWidth(),
-                                (uint32)renderFb->getHeight());
-
-  ::gl::framebuffer* pickFb = graphics->fb_pick;
-  if (pickFb == NULL) {
-    return false;
-  }
-
-  ::scene::camera* prevCamera = scene->active_camera;
-
-  ::gl::state_snapshot glState;
-  glState.save();
-
-  ::scene::g_gpu_pick_pass_active = true;
-  pickFb->bind_id_pass();
-  scene->draw(::physics::clock::global.dt,
-              ::physics::clock::global.t,
-              ::gl::shader_program::PROGRAM_RENDERPASS,
-              NULL);
-  ::scene::visual::drawlist::reset_drawing();
-  if (global_settings != NULL &&
-      global_settings->rendering.draw_debug_geometry) {
-    ::scene::draw_lights_debug(scene);
-    ::scene::visual::debug::debug_draw();
-    ::scene::visual::drawlist::reset_drawing();
-  }
-  pickFb->unbind();
-  ::scene::g_gpu_pick_pass_active = false;
-
-  if (prevCamera != NULL) {
-    scene->active_camera = prevCamera;
-  }
-
-  glState.restore();
-  ::gl::finish();
-  return true;
-#else
-  return false;
-#endif
-}
-
-static ::data::game_object*
-pick_object_from_buffers(::scene::scene* actScene,
-                         const GLubyte* colorBuf,
-                         const GLuint* depthBuf,
-                         const int regionW,
-                         const int regionH,
-                         const int cx,
-                         const int cy,
-                         const int x0,
-                         const int y0,
-                         const int x1,
-                         const int y1)
-{
-  _size bestId = cNPOS;
-  float bestDepth = 2.0f;
-  float bestRing = (float)(cPICK_SEARCH_RADIUS * cPICK_SEARCH_RADIUS + 1);
-
-  const int centerIdx = (cy - y0) * regionW + (cx - x0);
-  if (centerIdx >= 0 && centerIdx < regionW * regionH) {
-    const _size centerId = decode_pick_buffer_id(colorBuf + centerIdx * 4);
-    if (centerId != cNPOS && actScene->get_object_by_id(::data::g_object_id(
-                               centerId, actScene)) != NULL) {
-      bestId = centerId;
-      bestDepth = (float)depthBuf[centerIdx] / 65535.0f;
-      bestRing = 0.0f;
-    }
-  }
-
-  for (int py = y0; py < y1; py++) {
-    for (int px = x0; px < x1; px++) {
-      const int ox = px - cx;
-      const int oy = py - cy;
-      const int ring = ox * ox + oy * oy;
-      if (ring > cPICK_SEARCH_RADIUS * cPICK_SEARCH_RADIUS) {
-        continue;
-      }
-      const int idx = (py - y0) * regionW + (px - x0);
-      const _size pickId = decode_pick_buffer_id(colorBuf + idx * 4);
-      if (pickId == cNPOS) {
-        continue;
-      }
-      if (actScene->get_object_by_id(::data::g_object_id(pickId, actScene)) ==
-          NULL) {
-        continue;
-      }
-      const float depth = (float)depthBuf[idx] / 65535.0f;
-      const float ringF = (float)ring;
-      if (depth + cPICK_DEPTH_SLACK < bestDepth) {
-        bestDepth = depth;
-        bestRing = ringF;
-        bestId = pickId;
-      } else if (depth <= bestDepth + cPICK_DEPTH_SLACK && ringF < bestRing) {
-        bestRing = ringF;
-        bestDepth = depth;
-        bestId = pickId;
-      }
-    }
-  }
-
-  if (bestId == cNPOS) {
-    return NULL;
-  }
-  return actScene->get_object_by_id(::data::g_object_id(bestId, actScene));
-}
-
-} // namespace
-
 void
 gdk::setGpuPickViewport(float x, float y, float w, float h)
 {
-  s_pick_vp_min_x = x;
-  s_pick_vp_min_y = y;
-  s_pick_vp_max_x = x + w;
-  s_pick_vp_max_y = y + h;
-  s_pick_vp_valid = w > 1.0f && h > 1.0f;
+  ::picking::set_viewport(x, y, w, h);
 }
 
 void
 gdk::clearGpuPickViewport(void)
 {
-  s_pick_vp_valid = false;
+  ::picking::clear_viewport();
 }
 
 void
 gdk::updateGpuPick(void)
 {
-  s_pick_cache_valid = render_gpu_pick_pass();
+  ::picking::update(gdk_rt::state().scene);
 }
 
 int
 gdk::gpuPickObject(float screenX, float screenY)
 {
-#ifdef ENV_MODE_DEBUG
-  if (!s_pick_cache_valid || !screen_in_pick_viewport(screenX, screenY) ||
-      game_instance == NULL) {
-    return 0;
-  }
-  deferred_render_ctx* graphics =
-    as_deferred_render_ctx(game_instance->graphics);
-  if (graphics == NULL || graphics->fb_pick == NULL) {
-    return 0;
-  }
-  ::scene::scene* actScene = gdk_rt::state().scene;
-  if (actScene == NULL) {
-    actScene = ::scene::scene::active_scene;
-  }
-  if (actScene == NULL) {
-    return 0;
-  }
-
-  ::gl::framebuffer* pickFb = graphics->fb_pick;
-  const int pickW = (int)pickFb->getWidth();
-  const int pickH = (int)pickFb->getHeight();
-  if (pickW < 1 || pickH < 1) {
-    return 0;
-  }
-
-  int cx = 0;
-  int cy = 0;
-  map_screen_px_to_pick_px(screenX, screenY, pickW, pickH, cx, cy);
-
-  const int x0 = ::math::fmax(0, cx - cPICK_SEARCH_RADIUS);
-  const int y0 = ::math::fmax(0, cy - cPICK_SEARCH_RADIUS);
-  const int x1 = ::math::fmin(pickW, cx + cPICK_SEARCH_RADIUS + 1);
-  const int y1 = ::math::fmin(pickH, cy + cPICK_SEARCH_RADIUS + 1);
-  const int regionW = x1 - x0;
-  const int regionH = y1 - y0;
-  if (regionW < 1 || regionH < 1) {
-    return 0;
-  }
-
-  static GLubyte colorBuf[cPICK_READ_DIM * cPICK_READ_DIM * 4];
-  static GLuint depthBuf[cPICK_READ_DIM * cPICK_READ_DIM];
-  pickFb->read_region_rgba_depth(x0, y0, regionW, regionH, colorBuf, depthBuf);
-
-  ::data::game_object* obj = pick_object_from_buffers(
-    actScene, colorBuf, depthBuf, regionW, regionH, cx, cy, x0, y0, x1, y1);
-  if (obj == NULL || !obj->is_alive()) {
-    return 0;
-  }
-  return gdk_rt::ensure_scene_object_id(obj);
-#else
-  (void)screenX;
-  (void)screenY;
-  return 0;
-#endif
+  ::data::game_object* obj = ::picking::object_at(gdk_rt::state().scene, screenX, screenY);
+  return obj != NULL ? gdk_rt::ensure_scene_object_id(obj) : 0;
 }
 
 int
@@ -921,181 +651,24 @@ gdk::gpuPickObjectsInRect(float screenL,
                           int* outIds,
                           int maxIds)
 {
-#ifdef ENV_MODE_DEBUG
   if (outIds == NULL || maxIds < 1) {
     return 0;
   }
-  if (!s_pick_cache_valid || game_instance == NULL) {
-    return 0;
+  ::structs::list<::data::game_object*> found;
+  ::picking::objects_in_rect(gdk_rt::state().scene, screenL, screenT, screenR, screenB, found, maxIds);
+  for (int i = 0; i < (int)found.size(); ++i) {
+    outIds[i] = gdk_rt::ensure_scene_object_id(found[i]);
   }
-  deferred_render_ctx* graphics =
-    as_deferred_render_ctx(game_instance->graphics);
-  if (graphics == NULL || graphics->fb_pick == NULL) {
-    return 0;
-  }
-  ::scene::scene* actScene = gdk_rt::state().scene;
-  if (actScene == NULL) {
-    actScene = ::scene::scene::active_scene;
-  }
-  if (actScene == NULL) {
-    return 0;
-  }
-
-  const float l = ::math::fmin(screenL, screenR);
-  const float r = ::math::fmax(screenL, screenR);
-  const float t = ::math::fmin(screenT, screenB);
-  const float b = ::math::fmax(screenT, screenB);
-  if (r - l < 1.0f || b - t < 1.0f) {
-    return 0;
-  }
-
-  ::gl::framebuffer* pickFb = graphics->fb_pick;
-  const int pickW = (int)pickFb->getWidth();
-  const int pickH = (int)pickFb->getHeight();
-  if (pickW < 1 || pickH < 1) {
-    return 0;
-  }
-
-  int px0 = 0;
-  int py0 = 0;
-  int px1 = 0;
-  int py1 = 0;
-  map_screen_px_to_pick_px(l, t, pickW, pickH, px0, py0);
-  map_screen_px_to_pick_px(r, b, pickW, pickH, px1, py1);
-  int x0 = ::math::fmin(px0, px1);
-  int y0 = ::math::fmin(py0, py1);
-  int x1 = ::math::fmax(px0, px1) + 1;
-  int y1 = ::math::fmax(py0, py1) + 1;
-  x0 = ::math::fmax(0, ::math::fmin(pickW, x0));
-  y0 = ::math::fmax(0, ::math::fmin(pickH, y0));
-  x1 = ::math::fmax(0, ::math::fmin(pickW, x1));
-  y1 = ::math::fmax(0, ::math::fmin(pickH, y1));
-  if (x1 <= x0 || y1 <= y0) {
-    return 0;
-  }
-
-  static const int cTILE_W = 256;
-  static const int cTILE_H = 256;
-  static GLubyte tileBuf[cTILE_W * cTILE_H * 4];
-  static const int cMAX_SEEN = 4096;
-  static _size seenIds[cMAX_SEEN];
-  int seenCount = 0;
-  int outCount = 0;
-
-  for (int ty = y0; ty < y1 && outCount < maxIds; ty += cTILE_H) {
-    const int tileH = ::math::fmin(cTILE_H, y1 - ty);
-    for (int tx = x0; tx < x1 && outCount < maxIds; tx += cTILE_W) {
-      const int tileW = ::math::fmin(cTILE_W, x1 - tx);
-      pickFb->read_region_rgba(tx, ty, tileW, tileH, tileBuf);
-      const int pixelCount = tileW * tileH;
-      for (int idx = 0; idx < pixelCount && outCount < maxIds; ++idx) {
-        const _size pickId = decode_pick_buffer_id(tileBuf + idx * 4);
-        if (pickId == cNPOS) {
-          continue;
-        }
-        bool already = false;
-        for (int si = 0; si < seenCount; ++si) {
-          if (seenIds[si] == pickId) {
-            already = true;
-            break;
-          }
-        }
-        if (already) {
-          continue;
-        }
-        ::data::game_object* obj =
-          actScene->get_object_by_id(::data::g_object_id(pickId, actScene));
-        if (obj == NULL || !obj->is_alive()) {
-          continue;
-        }
-        if (seenCount < cMAX_SEEN) {
-          seenIds[seenCount++] = pickId;
-        }
-        outIds[outCount++] = gdk_rt::ensure_scene_object_id(obj);
-      }
-    }
-  }
-  return outCount;
-#else
-  (void)screenL;
-  (void)screenT;
-  (void)screenR;
-  (void)screenB;
-  (void)outIds;
-  (void)maxIds;
-  return 0;
-#endif
+  return (int)found.size();
 }
 
 int
 gdk::gpuPickWorldPos(float screenX, float screenY, gdk::Vec3& outPos)
 {
-#ifdef ENV_MODE_DEBUG
-  if (!s_pick_cache_valid || !screen_in_pick_viewport(screenX, screenY) ||
-      game_instance == NULL) {
+  ::math::vec3 pos(0.0f);
+  if (!::picking::world_pos_at(screenX, screenY, pos)) {
     return 0;
   }
-  deferred_render_ctx* graphics =
-    as_deferred_render_ctx(game_instance->graphics);
-  if (graphics == NULL || graphics->fb_pick == NULL) {
-    return 0;
-  }
-
-  ::gl::framebuffer* pickFb = graphics->fb_pick;
-  const int pickW = (int)pickFb->getWidth();
-  const int pickH = (int)pickFb->getHeight();
-  if (pickW < 1 || pickH < 1) {
-    return 0;
-  }
-
-  int cx = 0;
-  int cy = 0;
-  map_screen_px_to_pick_px(screenX, screenY, pickW, pickH, cx, cy);
-
-  const int x0 = ::math::fmax(0, cx - cWORLD_POS_READ_RADIUS);
-  const int y0 = ::math::fmax(0, cy - cWORLD_POS_READ_RADIUS);
-  const int x1 = ::math::fmin(pickW, cx + cWORLD_POS_READ_RADIUS + 1);
-  const int y1 = ::math::fmin(pickH, cy + cWORLD_POS_READ_RADIUS + 1);
-  const int regionW = x1 - x0;
-  const int regionH = y1 - y0;
-  if (regionW < 1 || regionH < 1) {
-    return 0;
-  }
-
-  static float posBuf[cWORLD_POS_READ_DIM * cWORLD_POS_READ_DIM * 4];
-  pickFb->read_region_attachment_rgba_float(
-    1, x0, y0, regionW, regionH, posBuf);
-
-  bool found = false;
-  int bestRing = cWORLD_POS_READ_RADIUS * cWORLD_POS_READ_RADIUS + 1;
-  ::math::vec3 bestPos(0.0f);
-  for (int py = y0; py < y1; py++) {
-    for (int px = x0; px < x1; px++) {
-      const int idx = (py - y0) * regionW + (px - x0);
-      const float* texel = posBuf + idx * 4;
-      if (texel[3] < 0.5f) {
-        continue;
-      }
-      const int ox = px - cx;
-      const int oy = py - cy;
-      const int ring = ox * ox + oy * oy;
-      if (ring < bestRing) {
-        bestRing = ring;
-        bestPos = ::math::vec3(texel[0], texel[1], texel[2]);
-        found = true;
-      }
-    }
-  }
-
-  if (!found) {
-    return 0;
-  }
-  outPos = bestPos;
+  outPos = pos;
   return 1;
-#else
-  (void)screenX;
-  (void)screenY;
-  (void)outPos;
-  return 0;
-#endif
 }

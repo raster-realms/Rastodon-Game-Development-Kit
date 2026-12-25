@@ -18,9 +18,7 @@
 #include <engine/scene/visual/meshes/meshdata.h>
 #include <engine/scene/visual/meshes/meshinstance.h>
 #include <engine/settings.h>
-#ifdef ENV_MODE_DEBUG
 #include <engine/scene/visual/debug/functions.h>
-#endif
 #include <gdk/gdk.h>
 #include <gdk/gdk_internal.h>
 
@@ -465,7 +463,6 @@ lightOrbitOffsetUnit(float yawDeg, float pitchDeg)
   return dir;
 }
 
-#ifdef ENV_MODE_DEBUG
 static void
 drawViewerLightDebug(const M3dViewerState& state)
 {
@@ -514,7 +511,6 @@ drawViewerLightDebug(const M3dViewerState& state)
   ::scene::visual::debug::draw_oriented_frustum(
     lightPos, dir, right, up, fovDeg, znear, zfar, 2.0f, false, frustumColor);
 }
-#endif
 
 bool
 m3dViewerGetMeshInfo(int mesh, M3dViewerMeshInfo& out)
@@ -1330,11 +1326,9 @@ m3dViewerTick(M3dViewerState& state, float)
     }
   }
 
-#ifdef ENV_MODE_DEBUG
   if (wantsLightDebug && visualStep) {
     drawViewerLightDebug(state);
   }
-#endif
 
   if (wantsGrid && visualStep) {
     // squares of 1 cm, 10 cm, 1 m, 10 m..., as it suits the model

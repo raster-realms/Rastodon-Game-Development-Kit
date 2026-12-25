@@ -617,15 +617,13 @@ set_object_highlight_recursive(::data::game_object* obj, int style, int depth)
   if (obj == NULL || depth > 256) {
     return;
   }
-#ifdef ENV_MODE_DEBUG
   if (obj->drawable_inst().ref() != NULL) {
     ::scene::visual::drawable_instance::datactx* data =
       obj->drawable_inst()->dataobj();
     if (data != NULL) {
-      data->m_editor_params.y = (float)style;
+      data->set_highlight((float)style);
     }
   }
-#endif
   const ::structs::list<::data::game_object*>& children = obj->child_objects();
   for (int i = 0; i < children.size(); ++i) {
     set_object_highlight_recursive(children[i], style, depth + 1);

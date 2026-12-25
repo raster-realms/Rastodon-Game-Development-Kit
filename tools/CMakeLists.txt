@@ -37,7 +37,7 @@ target_include_directories(editor_core PUBLIC
   editor_core/3rdparty/imgizmo)
 # (the editors use the engine's math, so the GDK's types turn into it)
 target_compile_definitions(editor_core
-  PUBLIC ENV_HAS_IMGUI=1 IMGUI_DISABLE_DEMO_WINDOWS=1
+  PUBLIC IMGUI_DISABLE_DEMO_WINDOWS=1
     "GDK_USER_CONFIG=<gdk/gdk_engine_types.h>"
   PRIVATE IMGUI_IMPL_OPENGL_LOADER_GLEW)
 target_link_libraries(editor_core PUBLIC gdk)

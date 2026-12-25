@@ -8,36 +8,24 @@
 void
 gdk::debug::statsOn(void)
 {
-#ifdef ENV_HAS_PROFILING
-  if (!profiling::enabled) {
-    profiling::enabled = true;
-    profiling::frames_measured = 0;
-  }
-#endif
+  profiling::start();
 }
 
 void
 gdk::debug::statsOff(void)
 {
-#ifdef ENV_HAS_PROFILING
-  profiling::enabled = false;
-#endif
+  profiling::stop();
 }
 
 int
 gdk::debug::statsEnabled(void)
 {
-#ifdef ENV_HAS_PROFILING
   return profiling::enabled ? 1 : 0;
-#else
-  return 0;
-#endif
 }
 
 int
 gdk::debug::getStats(gdk::debug::Stats& stats)
 {
-#ifdef ENV_HAS_PROFILING
   if (!profiling::enabled || profiling::frames_measured < 2) {
     return 0;
   }
@@ -59,10 +47,6 @@ gdk::debug::getStats(gdk::debug::Stats& stats)
   stats.displayMs = v[profiling::DURATION_DRAW_PRESENT] * ms;
   stats.gamePassesMs = v[profiling::DURATION_DRAW_GAME_PASSES] * ms;
   return 1;
-#else
-  (void)stats;
-  return 0;
-#endif
 }
 
 void
@@ -96,9 +80,7 @@ gdk::debug::drawPoint(const gdk::Vec3& pos,
             int xray,
             const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_point(pos, size, xray != 0, color);
-#endif
 }
 
 void
@@ -109,7 +91,6 @@ gdk::debug::drawLine(const gdk::Vec3& v1,
            const gdk::Vec4& color,
            uint32 drawFlags)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_line(
     v1,
     v2,
@@ -117,7 +98,6 @@ gdk::debug::drawLine(const gdk::Vec3& v1,
     xray != 0,
     color,
     (::scene::visual::debug::debug_draw_flags)drawFlags);
-#endif
 }
 
 void
@@ -127,10 +107,8 @@ gdk::debug::drawLines(const gdk::Vec3* segments,
             int xray,
             const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_lines(
     gdk_rt::eng(segments), lineCount, size, xray != 0, color);
-#endif
 }
 
 void
@@ -142,7 +120,6 @@ gdk::debug::drawLineBasis(const gdk::Basis& bas,
                 const gdk::Vec4& color,
                 uint32 drawFlags)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_line(
     bas,
     v1,
@@ -151,7 +128,6 @@ gdk::debug::drawLineBasis(const gdk::Basis& bas,
     xray != 0,
     color,
     (::scene::visual::debug::debug_draw_flags)drawFlags);
-#endif
 }
 
 void
@@ -161,9 +137,7 @@ gdk::debug::drawVec(const gdk::Vec3& from,
           int xray,
           const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_vec(from, to, size, xray != 0, color);
-#endif
 }
 
 void
@@ -172,9 +146,7 @@ gdk::debug::drawBox(const gdk::Basis& bas,
           int xray,
           const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_box(bas, size, xray != 0, color);
-#endif
 }
 
 void
@@ -184,17 +156,13 @@ gdk::debug::drawBoxExtents(const gdk::Vec3& vmin,
                  int xray,
                  const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_box(vmin, vmax, size, xray != 0, color);
-#endif
 }
 
 void
 gdk::debug::drawBasis(const gdk::Basis& bas, float size, int xray)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_basis(bas, size, xray != 0);
-#endif
 }
 
 void
@@ -206,9 +174,7 @@ gdk::debug::drawTriangle(const gdk::Vec3& v1,
                int xray,
                const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_triangle(v1, v2, v3, bas, size, xray != 0, color);
-#endif
 }
 
 void
@@ -219,10 +185,8 @@ gdk::debug::drawCircle(const gdk::Basis& bas,
              int xray,
              const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_circle(
     bas, radius, segments, size, xray != 0, color);
-#endif
 }
 
 void
@@ -233,10 +197,8 @@ gdk::debug::drawSphere(const gdk::Basis& bas,
              int xray,
              const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_sphere(
     bas, radius, segments, size, xray != 0, color);
-#endif
 }
 
 void
@@ -247,11 +209,9 @@ gdk::debug::drawSphereAt(const gdk::Vec3& pos,
                int xray,
                const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   const ::math::basis bas(pos);
   ::scene::visual::debug::draw_sphere(
     bas, radius, segments, size, xray != 0, color);
-#endif
 }
 
 void
@@ -263,10 +223,8 @@ gdk::debug::drawCone(const gdk::Basis& bas,
            int xray,
            const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_cone(
     bas, radius, height, segments, size, xray != 0, color);
-#endif
 }
 
 void
@@ -278,10 +236,8 @@ gdk::debug::drawCylinder(const gdk::Basis& bas,
                int xray,
                const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_cylinder(
     bas, radius, height, segments, size, xray != 0, color);
-#endif
 }
 
 void
@@ -293,10 +249,8 @@ gdk::debug::drawFrustrum(const gdk::Basis& bas,
                int xray,
                const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_frustrum(
     bas, fov * cRAD2DEG, znear, zfar, size, xray != 0, color); // (the engine's is degrees)
-#endif
 }
 
 void
@@ -309,8 +263,6 @@ gdk::debug::drawOrthoFrustrum(const gdk::Basis& bas,
                     int xray,
                     const gdk::Vec4& color)
 {
-#ifdef ENV_MODE_DEBUG
   ::scene::visual::debug::draw_ortho_frustrum(
     bas, halfWidth, halfHeight, znear, zfar, size, xray != 0, color);
-#endif
 }
